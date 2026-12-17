@@ -101,7 +101,7 @@ def ingest_site_excel_bytes(content: bytes, filename: str) -> dict:
 
         def upsert_dimension(df, source_id, fields, table, target_id, values):
             for row in _records(df):
-                params = {source_id: int(row[source_id]), **{k: row[v] for k, v in values.items()}}
+                params = {source_id: int(row[source_id]), **{k: (bool(row[v]) if k == "has_ssl" else row[v]) for k, v in values.items()}}
                 cols = [source_id, *values.keys()]
                 binds = [":" + c for c in cols]
                 updates = ", ".join(f"{c}=EXCLUDED.{c}" for c in values.keys())
