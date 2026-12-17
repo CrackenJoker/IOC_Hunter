@@ -8,7 +8,7 @@ from .database import engine, fetch_all, fetch_one
 from .etl import ingest_csv_bytes
 from .analytics import temporal_trend, tld_ranking, anomalies, threat_distribution, cluster_indicators, association_rules
 
-ROOT = Path(__file__).resolve().parents[1]
+ROOT = Path(__file__).resolve().parents[2]
 FRONTEND = ROOT / "frontend"
 app = FastAPI(title="IOC_Hunter API", version="1.0.0",
               description="Cyber Threat Intelligence, Data Warehouse e Data Mining")
