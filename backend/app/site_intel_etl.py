@@ -105,40 +105,73 @@ def ingest_site_excel_bytes(content: bytes, filename: str) -> dict:
             VALUES (:fp,:name,:received,'unverified_upload') RETURNING import_run_id
         """), {"fp": fingerprint, "name": filename[:255], "received": len(fact)}).scalar_one()
 
-        def upsert_dimension(df, source_id, fields, table, target_id, values):
+        def upsert_dimension(df, source_column, source_id, table, target_id, values):
+            # The Excel primary-key name (for example ID_TLD) is different
+            # from the warehouse column name (for example source_tld_id).
             for row in _records(df):
-                params = {source_id: int(row[source_id]), **{k: (bool(row[v]) if k == "has_ssl" else row[v]) for k, v in values.items()}}
-                cols = [source_id, *values.keys()]
-                binds = [":" + c for c in cols]
-                updates = ", ".join(f"{c}=EXCLUDED.{c}" for c in values.keys())
-                conn.execute(text(f"INSERT INTO {table} ({', '.join(cols)}) VALUES ({', '.join(binds)}) "
-                                  f"ON CONFLICT ({source_id}) DO UPDATE SET {updates}"), params)
-            return {int(r[source_id]): int(r[target_id]) for r in conn.execute(
-                text(f"SELECT {source_id},{target_id} FROM {table}")).mappings()}
+                params = {
+                    source_id: int(row[source_column]),
+                    **{
+                        column: (bool(row[excel_column]) if column == "has_ssl" else row[excel_column])
+                        for column, excel_column in values.items()
+                    },
+                }
+                columns = [source_id, *values.keys()]
+                binds = [":" + column for column in columns]
+                updates = ", ".join(f"{column}=EXCLUDED.{column}" for column in values)
+                conn.execute(
+                    text(
+                        f"INSERT INTO {table} ({', '.join(columns)}) "
+                        f"VALUES ({', '.join(binds)}) "
+                        f"ON CONFLICT ({source_id}) DO UPDATE SET {updates}"
+                    ),
+                    params,
+                )
+            return {
+                int(row[source_id]): int(row[target_id])
+                for row in conn.execute(
+                    text(f"SELECT {source_id}, {target_id} FROM {table}")
+                ).mappings()
+            }
 
-        tlds = upsert_dimension(data["Dim_TLD"], "source_tld_id", {"tld":"TLD","tld_type":"Tipo_TLD"},
-                                "dim_site_tld", "site_tld_id", {"tld":"TLD","tld_type":"Tipo_TLD"})
-        classes = upsert_dimension(data["Dim_Classificacao"], "source_classification_id",
-                    {"classification":"Classificacao"}, "dim_site_classification", "site_classification_id",
-                    {"classification":"Classificacao"})
-        registrars = upsert_dimension(data["Dim_Registrador"], "source_registrar_id",
-                    {"registrar_name":"Registrador"}, "dim_site_registrar", "site_registrar_id",
-                    {"registrar_name":"Registrador"})
-        providers = upsert_dimension(data["Dim_Provedor"], "source_provider_id",
-                    {"asn":"ASN","provider_name":"Nome_Provedor"}, "dim_site_provider", "site_provider_id",
-                    {"asn":"ASN","provider_name":"Nome_Provedor"})
-        countries = upsert_dimension(data["Dim_Pais"], "source_country_id",
-                    {"country_code":"Codigo_Pais","country_name":"Pais_Nome"}, "dim_site_country",
-                    "site_country_id", {"country_code":"Codigo_Pais","country_name":"Pais_Nome"})
-        ssl = upsert_dimension(data["Dim_Emissor_SSL"], "source_ssl_id",
-                    {"issuer_name":"Emissor_SSL","has_ssl":"Tem_SSL"}, "dim_site_ssl", "site_ssl_id",
-                    {"issuer_name":"Emissor_SSL","has_ssl":"Tem_SSL"})
-        http = upsert_dimension(data["Dim_HTTP"], "source_http_id",
-                    {"http_status":"Status_HTTP","http_class":"Classe_HTTP"}, "dim_site_http",
-                    "site_http_id", {"http_status":"Status_HTTP","http_class":"Classe_HTTP"})
-        sources = upsert_dimension(data["Dim_Fonte"], "source_source_id",
-                    {"telemetry_source":"Fonte_Telemetria"}, "dim_site_source", "site_source_id",
-                    {"telemetry_source":"Fonte_Telemetria"})
+        tlds = upsert_dimension(
+            data["Dim_TLD"], "ID_TLD", "source_tld_id", "dim_site_tld",
+            "site_tld_id", {"tld": "TLD", "tld_type": "Tipo_TLD"}
+        )
+        classes = upsert_dimension(
+            data["Dim_Classificacao"], "ID_Classificacao", "source_classification_id",
+            "dim_site_classification", "site_classification_id",
+            {"classification": "Classificacao"}
+        )
+        registrars = upsert_dimension(
+            data["Dim_Registrador"], "ID_Registrador", "source_registrar_id",
+            "dim_site_registrar", "site_registrar_id", {"registrar_name": "Registrador"}
+        )
+        providers = upsert_dimension(
+            data["Dim_Provedor"], "ID_Provedor", "source_provider_id",
+            "dim_site_provider", "site_provider_id",
+            {"asn": "ASN", "provider_name": "Nome_Provedor"}
+        )
+        countries = upsert_dimension(
+            data["Dim_Pais"], "ID_Pais", "source_country_id",
+            "dim_site_country", "site_country_id",
+            {"country_code": "Codigo_Pais", "country_name": "Pais_Nome"}
+        )
+        ssl = upsert_dimension(
+            data["Dim_Emissor_SSL"], "ID_SSL", "source_ssl_id",
+            "dim_site_ssl", "site_ssl_id",
+            {"issuer_name": "Emissor_SSL", "has_ssl": "Tem_SSL"}
+        )
+        http = upsert_dimension(
+            data["Dim_HTTP"], "ID_HTTP", "source_http_id",
+            "dim_site_http", "site_http_id",
+            {"http_status": "Status_HTTP", "http_class": "Classe_HTTP"}
+        )
+        sources = upsert_dimension(
+            data["Dim_Fonte"], "ID_Fonte", "source_source_id",
+            "dim_site_source", "site_source_id",
+            {"telemetry_source": "Fonte_Telemetria"}
+        )
 
         domains = {}
         for row in _records(data["Dim_Dominio"]):
