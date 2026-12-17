@@ -1,0 +1,116 @@
+from pathlib import Path
+from fastapi import FastAPI, HTTPException, UploadFile, File, Query
+from fastapi.responses import FileResponse, StreamingResponse
+from sqlalchemy import text
+from .database import engine, fetch_all, fetch_one
+from .etl import ingest_csv_bytes
+from .analytics import temporal_trend, tld_ranking, anomalies, threat_distribution
+
+ROOT = Path(__file__).resolve().parents[1]
+FRONTEND = ROOT / "frontend"
+app = FastAPI(title="IOC_Hunter API", version="1.0.0",
+              description="Cyber Threat Intelligence, Data Warehouse e Data Mining")
+
+@app.get("/", include_in_schema=False)
+def home():
+    return FileResponse(FRONTEND / "index.html")
+
+@app.get("/assets/{filename}", include_in_schema=False)
+def assets(filename: str):
+    if filename not in {"styles.css", "app.js"}:
+        raise HTTPException(404, "Asset não encontrado")
+    return FileResponse(FRONTEND / filename)
+
+@app.get("/api/health")
+def health():
+    with engine.connect() as conn:
+        conn.execute(text("SELECT 1"))
+    return {"status":"ok","service":"ioc-hunter-api","database":"connected"}
+
+@app.get("/api/overview")
+def overview():
+    return fetch_one("""
+      SELECT COUNT(DISTINCT i.indicator_id)::int AS total_indicators,
+        COUNT(f.observation_id)::int AS total_observations,
+        COUNT(DISTINCT f.source_id)::int AS active_sources,
+        COUNT(*) FILTER (WHERE f.severity IN ('high','critical'))::int AS high_priority,
+        COUNT(*) FILTER (WHERE f.is_synthetic)::int AS synthetic_observations
+      FROM fact_threat_observation f JOIN dim_indicator i USING(indicator_id)
+    """) or {}
+
+@app.get("/api/observations")
+def observations(q: str = "", kind: str = "", severity: str = "", limit: int = Query(100, ge=1, le=500)):
+    return fetch_all("""
+      SELECT f.observation_id, i.indicator_type, i.indicator_value, s.source_name,
+        tt.threat_name AS threat_type, f.observed_at, f.confidence, f.severity,
+        f.report_count, f.notes, f.is_synthetic
+      FROM fact_threat_observation f
+      JOIN dim_indicator i USING(indicator_id)
+      JOIN dim_source s USING(source_id)
+      JOIN dim_threat_type tt USING(threat_type_id)
+      WHERE (:q='' OR i.indicator_value ILIKE :like_q OR s.source_name ILIKE :like_q)
+        AND (:kind='' OR i.indicator_type=:kind)
+        AND (:severity='' OR f.severity=:severity)
+      ORDER BY f.observed_at DESC LIMIT :limit
+    """, {"q":q,"like_q":f"%{q}%","kind":kind,"severity":severity,"limit":limit})
+
+@app.get("/api/sources")
+def sources():
+    return fetch_all("""
+      SELECT s.source_id,s.source_name,s.source_category,s.description,s.is_active,
+        COUNT(f.observation_id)::int AS observations,
+        COALESCE(BOOL_OR(f.is_synthetic),false) AS has_synthetic_data
+      FROM dim_source s LEFT JOIN fact_threat_observation f USING(source_id)
+      GROUP BY s.source_id ORDER BY s.source_name
+    """)
+
+@app.get("/api/collections")
+def collections():
+    return fetch_all("""
+      SELECT r.collection_run_id,s.source_name,r.started_at,r.finished_at,r.status,
+       r.records_received,r.records_loaded,r.records_rejected,r.is_synthetic,r.notes
+      FROM fact_collection_run r LEFT JOIN dim_source s USING(source_id)
+      ORDER BY r.started_at DESC LIMIT 100
+    """)
+
+@app.get("/api/analytics")
+def analytics():
+    return {"trend":temporal_trend(),"distribution":threat_distribution(),
+            "tlds":tld_ranking(),"anomalies":anomalies(),
+            "notice":"Anomalias e reputação são sinais para investigação, não confirmação de ameaça."}
+
+@app.post("/api/ingest/csv")
+async def ingest_csv(file: UploadFile = File(...)):
+    if not file.filename.lower().endswith(".csv"):
+        raise HTTPException(400, "Envie um ficheiro .csv")
+    content = await file.read()
+    if len(content) > 5_000_000:
+        raise HTTPException(413, "Ficheiro excede o limite de 5 MB")
+    try:
+        return ingest_csv_bytes(content, file.filename)
+    except Exception as exc:
+        raise HTTPException(400, str(exc))
+
+@app.get("/api/export/observations")
+def export_observations():
+    import csv, io
+    rows = fetch_all("""
+      SELECT i.indicator_type,i.indicator_value,s.source_name,tt.threat_name,
+        f.observed_at,f.confidence,f.severity,f.report_count,f.is_synthetic
+      FROM fact_threat_observation f JOIN dim_indicator i USING(indicator_id)
+      JOIN dim_source s USING(source_id) JOIN dim_threat_type tt USING(threat_type_id)
+      ORDER BY f.observed_at DESC
+    """)
+    output = io.StringIO()
+    fields = list(rows[0].keys()) if rows else ["indicator_type","indicator_value","source_name","threat_name","observed_at","confidence","severity","report_count","is_synthetic"]
+    writer = csv.DictWriter(output, fieldnames=fields)
+    writer.writeheader()
+    for row in rows:
+        safe = dict(row)
+        for key, value in safe.items():
+            if isinstance(value, str) and value[:1] in ("=", "+", "-", "@"):
+                safe[key] = "'" + value
+        writer.writerow(safe)
+    output.seek(0)
+    return StreamingResponse(iter([output.getvalue()]), media_type="text/csv",
+      headers={"Content-Disposition":"attachment; filename=ioc-hunter-observations.csv"})

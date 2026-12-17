@@ -1,0 +1,21 @@
+indicator_type,indicator_value,source_name,observed_at,threat_type,confidence,severity,report_count,notes
+domain,login-secure-example.test,IOC Hunter Demo,2026-12-01T08:15:00Z,phishing,82,high,14,Domínio fictício para demonstração
+domain,update-account-example.test,IOC Hunter Demo,2026-12-01T11:20:00Z,phishing,76,medium,8,Domínio fictício para demonstração
+ipv4,198.51.100.24,IOC Hunter Demo,2026-12-02T09:00:00Z,command-and-control,65,medium,5,Endereço TEST-NET-2 reservado para documentação
+domain,payroll-portal-example.test,IOC Hunter Demo,2026-12-02T14:10:00Z,phishing,91,critical,21,Domínio fictício para demonstração
+email,security-alert@example.test,IOC Hunter Demo,2026-12-03T07:45:00Z,spam,48,low,3,Endereço de exemplo reservado
+hash,aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa,IOC Hunter Demo,2026-12-03T12:30:00Z,malware,88,high,11,Hash sintético sem amostra associada
+domain,cloud-storage-example.test,IOC Hunter Demo,2026-12-04T10:05:00Z,suspicious,52,low,2,Domínio fictício para demonstração
+ipv4,203.0.113.45,IOC Hunter Demo,2026-12-04T15:40:00Z,malware,79,high,9,Endereço TEST-NET-3 reservado para documentação
+domain,verify-identity-example.test,IOC Hunter Demo,2026-12-05T08:25:00Z,phishing,84,high,16,Domínio fictício para demonstração
+url,https://example.test/account,IOC Hunter Demo,2026-12-05T13:10:00Z,phishing,67,medium,4,URL de exemplo sem resolução
+domain,mail-gateway-example.test,IOC Hunter Demo,2026-12-06T09:35:00Z,spam,43,low,2,Domínio fictício para demonstração
+ipv6,2001:db8::10,IOC Hunter Demo,2026-12-07T11:00:00Z,suspicious,39,info,1,Prefixo IPv6 reservado para documentação
+domain,secure-docs-example.test,IOC Hunter Demo,2026-12-08T16:20:00Z,phishing,72,medium,7,Domínio fictício para demonstração
+hash,bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb,IOC Hunter Demo,2026-12-09T10:10:00Z,malware,93,critical,18,Hash sintético sem amostra associada
+ipv4,192.0.2.77,IOC Hunter Demo,2026-12-10T07:30:00Z,command-and-control,61,medium,4,Endereço TEST-NET-1 reservado para documentação
+domain,auth-center-example.test,IOC Hunter Demo,2026-12-11T12:00:00Z,phishing,86,high,13,Domínio fictício para demonstração
+domain,invoice-view-example.test,IOC Hunter Demo,2026-12-12T14:55:00Z,phishing,78,medium,6,Domínio fictício para demonstração
+email,admin@example.test,IOC Hunter Demo,2026-12-13T08:40:00Z,spam,32,info,1,Endereço de exemplo reservado
+ipv4,198.51.100.88,IOC Hunter Demo,2026-12-14T17:15:00Z,malware,81,high,10,Endereço TEST-NET-2 reservado para documentação
+domain,account-review-example.test,IOC Hunter Demo,2026-12-15T09:25:00Z,suspicious,58,medium,5,Domínio fictício para demonstração
