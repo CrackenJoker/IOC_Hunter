@@ -15,6 +15,7 @@
     <nav class="nav-list" aria-label="Navegação principal">
       <button class="nav-item active" data-page="dashboard"><span class="nav-icon">◫</span>Dashboard</button>
       <button class="nav-item" data-page="indicators"><span class="nav-icon">⌕</span>IOC Intelligence</button>
+      <button class="nav-item" data-page="lookup"><span class="nav-icon">⌕</span>IOC Lookup</button>
       <button class="nav-item" data-page="sources"><span class="nav-icon">◎</span>Data Sources</button>
       <button class="nav-item" data-page="analytics"><span class="nav-icon">⌁</span>Threat Analytics</button>
       <button class="nav-item" data-page="mining"><span class="nav-icon">✳</span>Data Mining</button>
@@ -36,6 +37,22 @@
         <div class="page-heading"><div><div class="eyebrow">INTELLIGENCE / INDICATORS</div><h1>IOC Intelligence</h1><p>Pesquisa, filtra e consulta a proveniência de cada observação.</p></div><div class="heading-actions"><a class="btn btn-ghost" href="/api/export/observations">↓ Exportar CSV</a><label class="btn btn-primary upload-btn">↑ Importar CSV<input type="file" id="csvInput" accept=".csv" hidden></label></div></div>
         <div class="panel filter-panel"><div class="search-box"><span>⌕</span><input id="searchInput" placeholder="Pesquisar indicador ou fonte..."></div><select id="typeFilter"><option value="">Todos os tipos</option><option value="domain">Domain</option><option value="ipv4">IPv4</option><option value="ipv6">IPv6</option><option value="email">Email</option><option value="url">URL</option><option value="hash">Hash</option></select><select id="severityFilter"><option value="">Todas severidades</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="info">Info</option></select><span class="result-count" id="resultCount">— resultados</span></div>
         <div class="panel"><div class="table-wrap"><table class="wide-table"><thead><tr><th>INDICATOR VALUE</th><th>TYPE</th><th>THREAT TYPE</th><th>SOURCE</th><th>OBSERVED AT</th><th>CONFIDENCE</th><th>SEVERITY</th><th>DATA</th></tr></thead><tbody id="indicatorRows"><tr><td colspan="8" class="empty">A carregar...</td></tr></tbody></table></div></div><div class="upload-feedback" id="uploadFeedback" aria-live="polite"></div>
+      </section>
+      <section class="page" id="page-lookup">
+        <div class="page-heading"><div><div class="eyebrow">INTELLIGENCE / REPUTATION</div><h1>IOC Lookup</h1><p>Consulta indicadores em fontes externas de threat intelligence.</p></div></div>
+        <div class="notice"><span class="notice-icon">!</span><span><b>Aviso de privacidade.</b> O indicador será enviado ao VirusTotal e/ou AbuseIPDB. O VirusTotal pode incluir indicadores consultados no seu conjunto de dados acessível à comunidade. Não consultes dados internos, confidenciais ou pessoais.</span><span class="notice-tag">EXTERNAL LOOKUP</span></div>
+        <div class="panel lookup-panel">
+          <form id="lookupForm">
+            <div class="lookup-fields">
+              <label class="lookup-field"><span>TIPO DE INDICADOR</span><select id="lookupType"><option value="ipv4">IPv4</option><option value="ipv6">IPv6</option><option value="domain">Domínio</option><option value="url">URL</option><option value="hash">Hash (MD5 / SHA-1 / SHA-256)</option></select></label>
+              <label class="lookup-field lookup-value"><span>INDICADOR</span><input id="lookupValue" autocomplete="off" spellcheck="false" placeholder="Ex.: 8.8.8.8" required maxlength="2048"></label>
+              <button class="btn btn-primary lookup-submit" id="lookupSubmit" type="submit">Analisar indicador ↗</button>
+            </div>
+            <label class="lookup-consent"><input id="lookupConsent" type="checkbox" required><span>Compreendo que o indicador será partilhado com serviços externos para consulta.</span></label>
+          </form>
+          <div class="lookup-feedback" id="lookupFeedback" aria-live="polite"></div>
+        </div>
+        <div id="lookupResults" class="lookup-results" aria-live="polite"></div>
       </section>
       <section class="page" id="page-sources">
         <div class="page-heading"><div><div class="eyebrow">COLLECTION / PROVIDERS</div><h1>Data Sources</h1><p>Fontes registadas, categoria e cobertura disponível.</p></div></div><div class="source-grid" id="sourceGrid"></div>

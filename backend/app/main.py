@@ -1,5 +1,7 @@
 from pathlib import Path
 from fastapi import FastAPI, HTTPException, UploadFile, File, Query
+from pydantic import BaseModel, Field
+from .threat_intel import enrich_indicator
 from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy import text
 from .database import engine, fetch_all, fetch_one
@@ -26,6 +28,19 @@ def health():
     with engine.connect() as conn:
         conn.execute(text("SELECT 1"))
     return {"status":"ok","service":"ioc-hunter-api","database":"connected"}
+
+class EnrichmentRequest(BaseModel):
+    indicator_type: str = Field(pattern="^(ipv4|ipv6|domain|url|hash)$")
+    indicator_value: str = Field(min_length=1, max_length=2048)
+
+
+@app.post("/api/enrich")
+async def enrich(request: EnrichmentRequest):
+    try:
+        return await enrich_indicator(request.indicator_type, request.indicator_value)
+    except ValueError as exc:
+        raise HTTPException(422, str(exc))
+
 
 @app.get("/api/overview")
 def overview():

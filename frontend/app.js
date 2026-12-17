@@ -5,7 +5,7 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&
 async function api(path) { const r=await fetch(path); if(!r.ok)throw new Error("API respondeu "+r.status); return r.json(); }
 function toast(message){const n=$("toast");n.textContent=message;n.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>n.classList.remove("show"),2800);}
 function showError(err){console.error(err);toast("Não foi possível carregar os dados. Verifica a API.");}
-function navigate(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));const a=document.querySelector('.nav-item[data-page="'+page+'"]');$("pageCrumb").textContent=a?a.textContent.trim():page;$("sidebar").classList.remove("open");if(page==="indicators")loadObservations();if(page==="sources")loadSources();if(page==="collections")loadCollections();if(page==="analytics")loadAnalytics(true);if(page==="mining")loadMining();}
+function navigate(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));const a=document.querySelector('.nav-item[data-page="'+page+'"]');$("pageCrumb").textContent=a?a.textContent.trim():page;$("sidebar").classList.remove("open");if(page==="indicators")loadObservations();if(page==="lookup")$("lookupValue").focus();if(page==="sources")loadSources();if(page==="collections")loadCollections();if(page==="analytics")loadAnalytics(true);if(page==="mining")loadMining();}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-page]");if(t){e.preventDefault();navigate(t.dataset.page);}});
 $("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
 $("refreshBtn").addEventListener("click",()=>refreshAll().then(()=>toast("Dados actualizados")).catch(showError));
@@ -23,5 +23,33 @@ async function loadMining(){const d=await api("/api/analytics");$("clusterResult
 async function refreshAll(){const [o,latest,d]=await Promise.all([api("/api/overview"),api("/api/observations?limit=6"),api("/api/analytics")]);$("kpiIndicators").textContent=fmt(o.total_indicators);$("kpiObservations").textContent=fmt(o.total_observations);$("kpiSources").textContent=fmt(o.active_sources);$("kpiPriority").textContent=fmt(o.high_priority);$("todayLabel").textContent=new Date().toLocaleDateString("pt-PT",{day:"2-digit",month:"long",year:"numeric"});renderObservations(latest,"latestRows",true);drawLine("trendChart",d.trend);drawDonut(d.distribution);renderTlds(d.tlds,"tldList");}
 $("searchInput").addEventListener("input",debounce(()=>loadObservations().catch(showError),300));$("typeFilter").addEventListener("change",()=>loadObservations().catch(showError));$("severityFilter").addEventListener("change",()=>loadObservations().catch(showError));
 $("csvInput").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;const form=new FormData();form.append("file",f);$("uploadFeedback").textContent="A importar e validar registos...";try{const r=await fetch("/api/ingest/csv",{method:"POST",body:form}),b=await r.json();if(!r.ok)throw new Error(b.detail||"Falha na importação");$("uploadFeedback").textContent="Importação concluída: "+b.loaded+" carregados, "+b.rejected+" rejeitados." ;toast("Importação concluída");await refreshAll();await loadObservations();}catch(err){$("uploadFeedback").textContent="Erro: "+err.message;toast("Falha na importação");}e.target.value="";});
+
+function providerStatusLabel(status){return ({found:"REGISTO ENCONTRADO",not_found:"SEM REGISTO",not_configured:"NÃO CONFIGURADO",not_applicable:"NÃO APLICÁVEL",rate_limited:"LIMITE ATINGIDO",auth_error:"ERRO DE AUTENTICAÇÃO",timeout:"TEMPO ESGOTADO",unavailable:"INDISPONÍVEL",invalid_response:"RESPOSTA INVÁLIDA"})[status]||String(status||"desconhecido").toUpperCase();}
+function renderProviderCard(title,data){
+  const rows=[];
+  const add=(label,value)=>{if(value!==null&&value!==undefined&&value!=="")rows.push('<div class="lookup-metric"><span>'+esc(label)+'</span><b>'+esc(value)+'</b></div>');};
+  if(data.status==="found"&&title==="VirusTotal"){
+    const s=data.analysis||{};add("Detecções maliciosas",s.malicious);add("Suspeitas",s.suspicious);add("Inofensivas",s.harmless);add("Não detectadas",s.undetected);add("Motores com resultado",s.total_engines);add("Reputação",data.reputation);add("País",data.country);add("Organização / ASN",data.as_owner);add("Nome associado",data.meaningful_name);
+  }else if(data.status==="found"){
+    add("Abuse confidence",String(data.abuse_confidence_score)+"%");add("Total de denúncias",data.total_reports);add("Utilizadores distintos",data.distinct_users);add("País",data.country_code);add("ISP",data.isp);add("Domínio",data.domain);add("Tipo de utilização",data.usage_type);add("Última denúncia",data.last_reported_at);add("Período",String(data.query_period_days)+" dias");
+  }
+  return '<article class="panel provider-card"><div class="provider-heading"><h2>'+esc(title)+'</h2><span class="provider-status status-'+esc(data.status)+'">'+esc(providerStatusLabel(data.status))+'</span></div>'+(data.message?'<p class="provider-message">'+esc(data.message)+'</p>':'')+(rows.length?'<div class="lookup-metrics">'+rows.join("")+'</div>':'')+(data.categories&&data.categories.length?'<div class="lookup-tags">'+data.categories.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>':'')+(data.tags&&data.tags.length?'<div class="lookup-tags">'+data.tags.map(x=>'<span>'+esc(x)+'</span>').join("")+'</div>'):'')+(data.permalink?'<a class="lookup-link" href="'+esc(data.permalink)+'" target="_blank" rel="noopener noreferrer">Abrir no VirusTotal ↗</a>':'')+'</article>';
+}
+function renderLookupResult(result){
+  const i=result.indicator, p=result.providers, a=result.interpretation;
+  $("lookupResults").innerHTML='<div class="lookup-result-heading"><div><div class="eyebrow">RESULTADO DA CONSULTA</div><h2>'+esc(i.value)+'</h2><span class="type-pill">'+esc(i.type)+'</span></div><span class="lookup-verdict">'+esc(a.title)+'</span></div><div class="provider-grid">'+renderProviderCard("VirusTotal",p.virustotal)+renderProviderCard("AbuseIPDB",p.abuseipdb)+'</div><article class="panel interpretation lookup-interpretation"><div class="interpret-icon">i</div><div><h2>Interpretação</h2><ul>'+a.notes.map(n=>'<li>'+esc(n)+'</li>').join("")+'</ul><p>'+esc(a.warning)+'</p></div></article>';
+}
+$("lookupForm").addEventListener("submit",async e=>{
+  e.preventDefault();
+  if(!$("lookupConsent").checked){$("lookupFeedback").textContent="Confirma o aviso de privacidade antes de continuar.";return;}
+  const button=$("lookupSubmit");button.disabled=true;button.textContent="A consultar...";$("lookupFeedback").textContent="A consultar VirusTotal e AbuseIPDB. Isto pode demorar alguns segundos.";$("lookupResults").innerHTML="";
+  try{
+    const response=await fetch("/api/enrich",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({indicator_type:$("lookupType").value,indicator_value:$("lookupValue").value})});
+    const body=await response.json();if(!response.ok)throw new Error(body.detail||"Falha na consulta.");
+    renderLookupResult(body);$("lookupFeedback").textContent="Consulta concluída. Os resultados são sinais de investigação, não uma decisão automática.";
+  }catch(err){$("lookupFeedback").textContent="Erro: "+err.message;}
+  finally{button.disabled=false;button.textContent="Analisar indicador ↗";}
+});
+
 function debounce(fn,wait){let timer;return(...args)=>{clearTimeout(timer);timer=setTimeout(()=>fn(...args),wait);};}
 refreshAll().catch(showError);
