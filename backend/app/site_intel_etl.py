@@ -13,6 +13,7 @@ SHEETS = {
         "Idade_Dominio_Dias", "Faixa_Idade_Dominio", "Validade_SSL_Dias",
         "Formulario_Login_Detectado", "Login_Detectado", "Alertas_VirusTotal", "Faixa_Alertas_VT"},
     "Dim_Dominio": {"ID_Dominio", "Dominio", "Tem_WWW", "ID_TLD", "ID_Classificacao"},
+    "Dim_Calendario": {"Data", "Ano", "Mes", "Nome_Mes", "Ano_Mes", "Dia", "Semana_ISO", "Dia_Semana", "Fim_de_Semana"},
     "Dim_TLD": {"ID_TLD", "TLD", "Tipo_TLD"},
     "Dim_Registrador": {"ID_Registrador", "Registrador"},
     "Dim_Provedor": {"ID_Provedor", "ASN", "Nome_Provedor"},
@@ -71,6 +72,11 @@ def ingest_site_excel_bytes(content: bytes, filename: str) -> dict:
         if missing:
             raise ValueError(f"Relação inválida: {left}.{fk} contém chaves sem correspondência em {right}.{pk}: {sorted(missing)[:10]}")
 
+    calendar_dates = set(pd.to_datetime(data["Dim_Calendario"]["Data"]).dt.date)
+    fact_dates = set(pd.to_datetime(fact["Data"]).dt.date)
+    if not fact_dates.issubset(calendar_dates):
+        raise ValueError("Dim_Calendario não contém todas as datas presentes em Fato_Coleta")
+
     for name, df in data.items():
         if df.isna().any().any():
             raise ValueError(f"A folha {name} contém campos vazios; corrija o ficheiro antes de importar")
@@ -83,7 +89,7 @@ def ingest_site_excel_bytes(content: bytes, filename: str) -> dict:
         except ValueError as exc:
             raise ValueError(f"Endereço IP inválido: {value}") from exc
 
-    now = datetime.now(timezone.utc)
+    calendar = {pd.Timestamp(r["Data"]).date(): r for r in _records(data["Dim_Calendario"])}
     with engine.begin() as conn:
         existing = conn.execute(text("""
             SELECT import_run_id, records_received, records_loaded, records_skipped
@@ -151,12 +157,18 @@ def ingest_site_excel_bytes(content: bytes, filename: str) -> dict:
         for row in _records(fact):
             observed = pd.Timestamp(row["Data_Hora"]).to_pydatetime()
             date_id = int(observed.strftime("%Y%m%d"))
+            cal = calendar[observed.date()]
             conn.execute(text("""
-                INSERT INTO dim_date(date_id,full_date,year,month,day,quarter,week_of_year)
-                VALUES (:id,:date,:year,:month,:day,:quarter,:week)
-                ON CONFLICT(date_id) DO NOTHING
+                INSERT INTO dim_date(date_id,full_date,year,month,day,quarter,week_of_year,
+                  month_name,year_month,day_of_week,is_weekend)
+                VALUES (:id,:date,:year,:month,:day,:quarter,:week,:month_name,:year_month,:day_name,:weekend)
+                ON CONFLICT(date_id) DO UPDATE SET month_name=EXCLUDED.month_name,
+                  year_month=EXCLUDED.year_month,day_of_week=EXCLUDED.day_of_week,
+                  is_weekend=EXCLUDED.is_weekend
             """), {"id":date_id,"date":observed.date(),"year":observed.year,"month":observed.month,
-                   "day":observed.day,"quarter":(observed.month-1)//3+1,"week":int(observed.strftime("%V"))})
+                   "day":observed.day,"quarter":(observed.month-1)//3+1,"week":int(cal["Semana_ISO"]),
+                   "month_name":str(cal["Nome_Mes"]),"year_month":int(cal["Ano_Mes"]),
+                   "day_name":str(cal["Dia_Semana"]),"weekend":str(cal["Fim_de_Semana"]).strip().lower()=="sim"})
             conn.execute(text("""
                 INSERT INTO fact_site_observation
                 (import_run_id,source_record_id,date_id,observed_at,site_domain_id,site_registrar_id,
