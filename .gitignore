@@ -10,3 +10,36 @@ htmlcov/
 .vscode/
 node_modules/
 dist/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Python environments and generated files
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# IDEs and operating systems
+.DS_Store
+.idea/
+.vscode/
+Thumbs.db
+
+# Frontend/build dependencies
+node_modules/
+dist/
+
+# Local logs, exports and database backups
+*.log
+*.dump
+*.sql.gz
