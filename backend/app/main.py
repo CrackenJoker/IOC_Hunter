@@ -4,7 +4,7 @@ from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy import text
 from .database import engine, fetch_all, fetch_one
 from .etl import ingest_csv_bytes
-from .analytics import temporal_trend, tld_ranking, anomalies, threat_distribution
+from .analytics import temporal_trend, tld_ranking, anomalies, threat_distribution, cluster_indicators, association_rules
 
 ROOT = Path(__file__).resolve().parents[1]
 FRONTEND = ROOT / "frontend"
@@ -77,7 +77,8 @@ def collections():
 def analytics():
     return {"trend":temporal_trend(),"distribution":threat_distribution(),
             "tlds":tld_ranking(),"anomalies":anomalies(),
-            "notice":"Anomalias e reputação são sinais para investigação, não confirmação de ameaça."}
+            "clusters":cluster_indicators(),"associations":association_rules(),
+            "notice":"Anomalias, agrupamentos e reputação são sinais para investigação, não confirmação de ameaça."}
 
 @app.post("/api/ingest/csv")
 async def ingest_csv(file: UploadFile = File(...)):

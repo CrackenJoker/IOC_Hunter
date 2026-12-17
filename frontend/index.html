@@ -1,22 +1,16 @@
 <!doctype html>
 <html lang="pt">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#0b1020">
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="theme-color" content="#0b1020">
   <title>IOC Hunter · Threat Intelligence</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="/assets/styles.css">
 </head>
 <body>
 <div class="app-shell">
   <aside class="sidebar" id="sidebar">
-    <a class="brand" href="#" data-page="dashboard">
-      <span class="brand-mark">IH</span>
-      <span><b>IOC<span>_</span>HUNTER</b><small>THREAT INTELLIGENCE</small></span>
-    </a>
+    <a class="brand" href="#" data-page="dashboard"><span class="brand-mark">IH</span><span><b>IOC<span>_</span>HUNTER</b><small>THREAT INTELLIGENCE</small></span></a>
     <div class="workspace-label">WORKSPACE</div>
     <nav class="nav-list" aria-label="Navegação principal">
       <button class="nav-item active" data-page="dashboard"><span class="nav-icon">◫</span>Dashboard</button>
@@ -26,80 +20,40 @@
       <button class="nav-item" data-page="mining"><span class="nav-icon">✳</span>Data Mining</button>
       <button class="nav-item" data-page="collections"><span class="nav-icon">◷</span>Collection History</button>
     </nav>
-    <div class="sidebar-bottom">
-      <div class="system-status"><span class="pulse"></span><span><b>System operational</b><small>API & database connected</small></span></div>
-      <div class="user-card"><div class="avatar">IH</div><span><b>IOC Hunter</b><small>Academic workspace</small></span><span class="dots">•••</span></div>
-    </div>
+    <div class="sidebar-bottom"><div class="system-status"><span class="pulse"></span><span><b>System operational</b><small>API & database connected</small></span></div><div class="user-card"><div class="avatar">IH</div><span><b>IOC Hunter</b><small>Academic workspace</small></span><span class="dots">•••</span></div></div>
   </aside>
-
   <main class="main-area">
-    <header class="topbar">
-      <button class="mobile-menu" id="mobileMenu" aria-label="Abrir menu">☰</button>
-      <div class="breadcrumb"><span>Workspace</span><i>/</i><b id="pageCrumb">Dashboard</b></div>
-      <div class="top-actions">
-        <span class="env-pill"><span class="pulse"></span> DEMO ENVIRONMENT</span>
-        <button class="icon-button" id="refreshBtn" title="Actualizar dados">↻</button>
-        <div class="top-avatar">IH</div>
-      </div>
-    </header>
-
+    <header class="topbar"><button class="mobile-menu" id="mobileMenu" aria-label="Abrir menu">☰</button><div class="breadcrumb"><span>Workspace</span><i>/</i><b id="pageCrumb">Dashboard</b></div><div class="top-actions"><span class="env-pill"><span class="pulse"></span> DEMO ENVIRONMENT</span><button class="icon-button" id="refreshBtn" title="Actualizar dados">↻</button><div class="top-avatar">IH</div></div></header>
     <div class="content">
       <section class="page active" id="page-dashboard">
-        <div class="page-heading">
-          <div><div class="eyebrow">OVERVIEW / CTI MONITORING</div><h1>Threat Intelligence Dashboard</h1><p>Visão consolidada dos indicadores e observações recolhidas.</p></div>
-          <div class="heading-actions"><span class="date-chip" id="todayLabel">—</span><button class="btn btn-primary" data-page="indicators">Explorar indicadores <span>↗</span></button></div>
-        </div>
+        <div class="page-heading"><div><div class="eyebrow">OVERVIEW / CTI MONITORING</div><h1>Threat Intelligence Dashboard</h1><p>Visão consolidada dos indicadores e observações recolhidas.</p></div><div class="heading-actions"><span class="date-chip" id="todayLabel">—</span><button class="btn btn-primary" data-page="indicators">Explorar indicadores <span>↗</span></button></div></div>
         <div class="notice"><span class="notice-icon">i</span><span><b>Ambiente de demonstração.</b> Os registos apresentados são sintéticos e servem apenas para validar o fluxo analítico.</span><span class="notice-tag">SYNTHETIC DATA</span></div>
-        <div class="kpi-grid">
-          <article class="kpi-card"><div class="kpi-top"><span>Total indicators</span><span class="kpi-icon violet">⌕</span></div><strong id="kpiIndicators">—</strong><small><span class="neutral-dot"></span> Indicadores únicos</small></article>
-          <article class="kpi-card"><div class="kpi-top"><span>Observations</span><span class="kpi-icon blue">◉</span></div><strong id="kpiObservations">—</strong><small><span class="neutral-dot"></span> Registos históricos</small></article>
-          <article class="kpi-card"><div class="kpi-top"><span>Data sources</span><span class="kpi-icon cyan">◎</span></div><strong id="kpiSources">—</strong><small><span class="neutral-dot"></span> Fontes com observações</small></article>
-          <article class="kpi-card"><div class="kpi-top"><span>High priority</span><span class="kpi-icon orange">△</span></div><strong id="kpiPriority">—</strong><small><span neutral-dot></span> Alta / crítica prioridade</small></article>
-        </div>
-        <div class="grid-two">
-          <article class="panel chart-panel"><div class="panel-heading"><div><h2>Observation activity</h2><p>Volume diário de observações</p></div><span class="panel-period">ALL TIME</span></div><canvas id="trendChart" height="112"></canvas></article>
-          <article class="panel chart-panel"><div class="panel-heading"><div><h2>Threat distribution</h2><p>Distribuição por categoria</p></div><span class="panel-period">BY TYPE</span></div><div class="donut-wrap"><canvas id="distributionChart" width="180" height="180"></canvas><div class="donut-legend" id="distributionLegend"></div></div></article>
-        </div>
-        <div class="grid-two lower-grid">
-          <article class="panel"><div class="panel-heading"><div><h2>Latest observations</h2><p>Actividade recente no workspace</p></div><button class="text-button" data-page="indicators">Ver todos ↗</button></div><div class="table-wrap"><table><thead><tr><th>INDICATOR</th><th>TYPE</th><th>SEVERITY</th><th>CONFIDENCE</th></tr></thead><tbody id="latestRows"><tr><td colspan="4" class="empty">A carregar...</td></tr></tbody></table></div></article>
-          <article class="panel"><div class="panel-heading"><div><h2>TLD exposure</h2><p>Taxa observada por zona</p></div><span class="panel-period">DAILY METRICS</span></div><div id="tldList" class="tld-list"></div><p class="micro-note">Taxa observada = domínios reportados / tamanho da zona. Não representa probabilidade individual.</p></article>
-        </div>
+        <div class="kpi-grid"><article class="kpi-card"><div class="kpi-top"><span>Total indicators</span><span class="kpi-icon violet">⌕</span></div><strong id="kpiIndicators">—</strong><small><span class="neutral-dot"></span> Indicadores únicos</small></article><article class="kpi-card"><div class="kpi-top"><span>Observations</span><span class="kpi-icon blue">◉</span></div><strong id="kpiObservations">—</strong><small><span class="neutral-dot"></span> Registos históricos</small></article><article class="kpi-card"><div class="kpi-top"><span>Data sources</span><span class="kpi-icon cyan">◎</span></div><strong id="kpiSources">—</strong><small><span class="neutral-dot"></span> Fontes com observações</small></article><article class="kpi-card"><div class="kpi-top"><span>High priority</span><span class="kpi-icon orange">△</span></div><strong id="kpiPriority">—</strong><small><span class="neutral-dot"></span> Alta / crítica prioridade</small></article></div>
+        <div class="grid-two"><article class="panel chart-panel"><div class="panel-heading"><div><h2>Observation activity</h2><p>Volume diário de observações</p></div><span class="panel-period">ALL TIME</span></div><canvas id="trendChart" height="112"></canvas></article><article class="panel chart-panel"><div class="panel-heading"><div><h2>Threat distribution</h2><p>Distribuição por categoria</p></div><span class="panel-period">BY TYPE</span></div><div class="donut-wrap"><canvas id="distributionChart" width="180" height="180"></canvas><div class="donut-legend" id="distributionLegend"></div></div></article></div>
+        <div class="grid-two lower-grid"><article class="panel"><div class="panel-heading"><div><h2>Latest observations</h2><p>Actividade recente no workspace</p></div><button class="text-button" data-page="indicators">Ver todos ↗</button></div><div class="table-wrap"><table><thead><tr><th>INDICATOR</th><th>TYPE</th><th>SEVERITY</th><th>CONFIDENCE</th></tr></thead><tbody id="latestRows"><tr><td colspan="4" class="empty">A carregar...</td></tr></tbody></table></div></article><article class="panel"><div class="panel-heading"><div><h2>TLD exposure</h2><p>Taxa observada por zona</p></div><span class="panel-period">DAILY METRICS</span></div><div id="tldList" class="tld-list"></div><p class="micro-note">Taxa observada = domínios reportados / tamanho da zona. Não representa probabilidade individual.</p></article></div>
       </section>
-
       <section class="page" id="page-indicators">
         <div class="page-heading"><div><div class="eyebrow">INTELLIGENCE / INDICATORS</div><h1>IOC Intelligence</h1><p>Pesquisa, filtra e consulta a proveniência de cada observação.</p></div><div class="heading-actions"><a class="btn btn-ghost" href="/api/export/observations">↓ Exportar CSV</a><label class="btn btn-primary upload-btn">↑ Importar CSV<input type="file" id="csvInput" accept=".csv" hidden></label></div></div>
         <div class="panel filter-panel"><div class="search-box"><span>⌕</span><input id="searchInput" placeholder="Pesquisar indicador ou fonte..."></div><select id="typeFilter"><option value="">Todos os tipos</option><option value="domain">Domain</option><option value="ipv4">IPv4</option><option value="ipv6">IPv6</option><option value="email">Email</option><option value="url">URL</option><option value="hash">Hash</option></select><select id="severityFilter"><option value="">Todas severidades</option><option value="critical">Critical</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option><option value="info">Info</option></select><span class="result-count" id="resultCount">— resultados</span></div>
-        <div class="panel"><div class="table-wrap"><table class="wide-table"><thead><tr><th>INDICATOR VALUE</th><th>TYPE</th><th>THREAT TYPE</th><th>SOURCE</th><th>OBSERVED AT</th><th>CONFIDENCE</th><th>SEVERITY</th><th>DATA</th></tr></thead><tbody id="indicatorRows"><tr><td colspan="8" class="empty">A carregar...</td></tr></tbody></table></div></div>
-        <div class="upload-feedback" id="uploadFeedback" aria-live="polite"></div>
+        <div class="panel"><div class="table-wrap"><table class="wide-table"><thead><tr><th>INDICATOR VALUE</th><th>TYPE</th><th>THREAT TYPE</th><th>SOURCE</th><th>OBSERVED AT</th><th>CONFIDENCE</th><th>SEVERITY</th><th>DATA</th></tr></thead><tbody id="indicatorRows"><tr><td colspan="8" class="empty">A carregar...</td></tr></tbody></table></div></div><div class="upload-feedback" id="uploadFeedback" aria-live="polite"></div>
       </section>
-
       <section class="page" id="page-sources">
-        <div class="page-heading"><div><div class="eyebrow">COLLECTION / PROVIDERS</div><h1>Data Sources</h1><p>Fontes registadas, categoria e cobertura disponível.</p></div></div>
-        <div class="source-grid" id="sourceGrid"></div>
-        <div class="panel source-guidance"><h2>Integração de fontes externas</h2><p>Os conectores abaixo são pontos de integração planeados. Não existe recolha externa activa nesta versão.</p><div class="integration-row"><div><b>ICANN Domain Metrics</b><small>Volume de zona e domínios reportados por TLD</small></div><span class="status-planned">PLANNED</span></div><div class="integration-row"><div><b>AbuseIPDB</b><small>Reportes comunitários de endereços IP</small></div><span class="status-planned">PLANNED</span></div><div class="integration-row"><div><b>VirusTotal</b><small>Contexto multi-engine sujeito a quotas e termos de uso</small></div><span class="status-planned">PLANNED</span></div><div class="integration-row"><div><b>DMARC telemetry</b><small>Sinais agregados de autenticação de email</small></div><span class="status-planned">PLANNED</span></div></div>
+        <div class="page-heading"><div><div class="eyebrow">COLLECTION / PROVIDERS</div><h1>Data Sources</h1><p>Fontes registadas, categoria e cobertura disponível.</p></div></div><div class="source-grid" id="sourceGrid"></div>
+        <div class="panel source-guidance"><h2>Integração de fontes externas</h2><p>Os conectores abaixo são pontos de integração planeados. Não existe recolha externa activa nesta versão.</p><div class="integration-row"><div><b>ICANN Domain Metrics</b><small>Volume de zona e domínios reportados por TLD</small></div><span class="status-planned">PLANNED</span></div><div class="integration-row"><div><b>AbuseIPDB</b><small>Reportes comunitários de endereços IP</small></div><span class="status-planned">PLANNED</span></div><div class="integration-row"><div><b>VirusTotal</b><small>Contexto multi-engine sujeito a quotas e termos de uso</small></div><span class="status-planned">PLANNED</span></div><div class="integration-row"><div><b>DMARC telemetry</b><small>Relatórios agregados de autenticação de email</small></div><span class="status-planned">PLANNED</span></div></div>
       </section>
-
       <section class="page" id="page-analytics">
-        <div class="page-heading"><div><div class="eyebrow">INTELLIGENCE / ANALYSIS</div><h1>Threat Analytics</h1><p>Analisa tendências e métricas sem perder o contexto da fonte.</p></div></div>
-        <div class="grid-two"><article class="panel chart-panel"><div class="panel-heading"><div><h2>Temporal activity</h2><p>Observações por dia</p></div></div><canvas id="trendChartFull" height="150"></canvas></article><article class="panel"><div class="panel-heading"><div><h2>TLD comparison</h2><p>Taxa observada e volume de zona</p></div></div><div id="tldAnalytics" class="tld-analytics"></div></article></div>
-        <div class="panel"><div class="panel-heading"><div><h2>Statistical anomalies</h2><p>Desvios identificados na série temporal</p></div><span class="panel-period">Z-SCORE ≥ 1.5</span></div><div id="anomalyList" class="anomaly-list"></div><p class="micro-note">Uma anomalia estatística é apenas um sinal para investigação. Não confirma incidente ou actividade maliciosa.</p></div>
+        <div class="page-heading"><div><div class="eyebrow">INTELLIGENCE / ANALYSIS</div><h1>Threat Analytics</h1><p>Analisa tendências e métricas sem perder o contexto da fonte.</p></div></div><div class="grid-two"><article class="panel chart-panel"><div class="panel-heading"><div><h2>Temporal activity</h2><p>Observações por dia</p></div></div><canvas id="trendChartFull" height="150"></canvas></article><article class="panel"><div class="panel-heading"><div><h2>TLD comparison</h2><p>Taxa observada e volume de zona</p></div></div><div id="tldAnalytics" class="tld-analytics"></div></article></div><div class="panel"><div class="panel-heading"><div><h2>Statistical anomalies</h2><p>Desvios identificados na série temporal</p></div><span class="panel-period">Z-SCORE ≥ 1.5</span></div><div id="anomalyList" class="anomaly-list"></div><p class="micro-note">Uma anomalia estatística é apenas um sinal para investigação. Não confirma incidente ou actividade maliciosa.</p></div>
       </section>
-
       <section class="page" id="page-mining">
         <div class="page-heading"><div><div class="eyebrow">DATA SCIENCE / EXPLORATION</div><h1>Data Mining</h1><p>Técnicas analíticas para descobrir padrões e apoiar a priorização.</p></div></div>
-        <div class="mining-grid"><article class="panel mining-card"><span class="mining-symbol">⌁</span><h2>Temporal analysis</h2><p>Explora tendências, sazonalidade e picos de observações ao longo do tempo.</p><span class="method-tag">TIME SERIES</span></article><article class="panel mining-card"><span class="mining-symbol">✳</span><h2>Anomaly detection</h2><p>Identifica alterações invulgares no volume diário usando desvio estatístico.</p><span class="method-tag">Z-SCORE</span></article><article class="panel mining-card"><span class="mining-symbol">◈</span><h2>Clustering</h2><p>Próxima etapa: agrupar indicadores por atributos e comportamento comparável.</p><span class="method-tag muted-tag">ROADMAP</span></article><article class="panel mining-card"><span class="mining-symbol">⟷</span><h2>Association analysis</h2><p>Próxima etapa: explorar co-ocorrências com proveniência e qualidade suficientes.</p><span class="method-tag muted-tag">ROADMAP</span></article></div>
-        <div class="panel interpretation"><div class="interpret-icon">!</div><div><h2>Interpretação responsável</h2><p>Score de reputação, agrupamento ou anomalia não equivale a confirmação de ameaça. Relações técnicas não devem ser interpretadas automaticamente como atribuição a um actor. A decisão deve considerar evidência, contexto, cobertura e limitações da fonte.</p></div></div>
+        <div class="mining-grid"><article class="panel mining-card"><span class="mining-symbol">⌁</span><h2>Temporal analysis</h2><p>Explora tendências, sazonalidade e picos de observações ao longo do tempo.</p><span class="method-tag">TIME SERIES</span></article><article class="panel mining-card"><span class="mining-symbol">✳</span><h2>Anomaly detection</h2><p>Identifica alterações invulgares no volume diário usando desvio estatístico.</p><span class="method-tag">Z-SCORE</span></article><article class="panel mining-card"><span class="mining-symbol">◈</span><h2>Clustering · K-Means</h2><p>Agrupa indicadores por confiança média, volume de reportes e número de observações.</p><span class="method-tag">IMPLEMENTED</span></article><article class="panel mining-card"><span class="mining-symbol">⟷</span><h2>Association analysis</h2><p>Explora co-ocorrências entre tipo de indicador e categoria de ameaça.</p><span class="method-tag">IMPLEMENTED</span></article></div>
+        <div class="grid-two"><article class="panel"><div class="panel-heading"><div><h2>Indicator clusters</h2><p>Agrupamento exploratório K-Means</p></div></div><div id="clusterResults" class="anomaly-list"></div></article><article class="panel"><div class="panel-heading"><div><h2>Association patterns</h2><p>Tipo de indicador × tipo de ameaça</p></div></div><div class="table-wrap"><table><thead><tr><th>INDICATOR</th><th>THREAT</th><th>SUPPORT</th><th>CONFIDENCE</th><th>LIFT</th></tr></thead><tbody id="associationRows"></tbody></table></div></article></div>
+        <div class="panel interpretation"><div class="interpret-icon">!</div><div><h2>Interpretação responsável</h2><p>Score de reputação, agrupamento ou anomalia não equivale a confirmação de ameaça. Lift indica associação estatística, não causalidade. Relações técnicas não devem ser interpretadas automaticamente como atribuição a um actor.</p></div></div>
       </section>
-
-      <section class="page" id="page-collections">
-        <div class="page-heading"><div><div class="eyebrow">OPERATIONS / PIPELINE</div><h1>Collection History</h1><p>Histórico de execuções ETL e qualidade dos dados carregados.</p></div></div>
-        <div class="panel"><div class="table-wrap"><table><thead><tr><th>RUN ID</th><th>SOURCE</th><th>STARTED</th><th>STATUS</th><th>RECEIVED</th><th>LOADED</th><th>REJECTED</th><th>ORIGIN</th></tr></thead><tbody id="collectionRows"><tr><td colspan="8" class="empty">A carregar...</td></tr></tbody></table></div></div>
-      </section>
+      <section class="page" id="page-collections"><div class="page-heading"><div><div class="eyebrow">OPERATIONS / PIPELINE</div><h1>Collection History</h1><p>Histórico de execuções ETL e qualidade dos dados carregados.</p></div></div><div class="panel"><div class="table-wrap"><table><thead><tr><th>RUN ID</th><th>SOURCE</th><th>STARTED</th><th>STATUS</th><th>RECEIVED</th><th>LOADED</th><th>REJECTED</th><th>ORIGIN</th></tr></thead><tbody id="collectionRows"><tr><td colspan="8" class="empty">A carregar...</td></tr></tbody></table></div></div></section>
       <footer class="footer"><span>IOC_HUNTER <i>·</i> CTI / DATA WAREHOUSE / DATA MINING</span><span>Academic prototype <i>·</i> v1.0.0</span></footer>
     </div>
   </main>
 </div>
-<div class="toast" id="toast" role="status"></div>
-<script src="/assets/app.js"></script>
-</body>
-</html>
+<div class="toast" id="toast" role="status"></div><script src="/assets/app.js"></script>
+</body></html>
