@@ -1,6 +1,11 @@
 -- IOC_Hunter: dimensional model for the Sites_Fraudulentos_PowerBI workbook.
 -- Run once against the IOC_Hunter database after warehouse_schema.sql.
 
+ALTER TABLE dim_date ADD COLUMN IF NOT EXISTS month_name VARCHAR(20);
+ALTER TABLE dim_date ADD COLUMN IF NOT EXISTS year_month INTEGER;
+ALTER TABLE dim_date ADD COLUMN IF NOT EXISTS day_of_week VARCHAR(20);
+ALTER TABLE dim_date ADD COLUMN IF NOT EXISTS is_weekend BOOLEAN;
+
 CREATE TABLE IF NOT EXISTS fact_site_import_run (
   import_run_id BIGSERIAL PRIMARY KEY,
   dataset_fingerprint CHAR(64) NOT NULL UNIQUE,
