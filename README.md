@@ -43,7 +43,7 @@ Health: http://localhost:8000/api/health
 
 - `GET /api/site-observations`: consulta observações de sites, com filtros `q` e `classification`.
 - `GET /api/site-imports`: histórico de importações Excel.
-- `GET /api/docs`: documentação interactiva em `/docs`.
+- Documentação interactiva: `/docs`.
 
 ## Funcionalidades
 
