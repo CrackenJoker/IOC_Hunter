@@ -139,6 +139,61 @@ def site_observations(classification: str = "", q: str = "", limit: int = Query(
       ORDER BY f.observed_at DESC LIMIT :limit
     """, {"classification":classification,"q":q,"like_q":f"%{q}%","limit":limit})
 
+@app.get("/api/site-analytics")
+def site_analytics(days: int = Query(30, ge=0, le=3650)):
+    """Analytics sobre observações do workbook; não representa tráfego ou ataques."""
+    date_filter = "(:days=0 OR f.observed_at >= NOW() - (:days * INTERVAL '1 day'))"
+    params = {"days": days}
+    summary = fetch_one(f"""
+      SELECT COUNT(*)::int AS total_observations,
+        COUNT(DISTINCT f.site_domain_id)::int AS unique_domains,
+        COUNT(DISTINCT f.site_domain_id) FILTER (WHERE c.classification='Fraudulento')::int AS fraudulent_domains,
+        COUNT(*) FILTER (WHERE f.login_form_detected)::int AS login_forms,
+        COALESCE(SUM(f.virustotal_alert_count),0)::int AS virustotal_alerts
+      FROM fact_site_observation f
+      JOIN dim_site_classification c USING(site_classification_id)
+      WHERE {date_filter}
+    """, params) or {}
+    trend = fetch_all(f"""
+      SELECT DATE_TRUNC('day', f.observed_at)::date AS date, COUNT(*)::int AS observations
+      FROM fact_site_observation f WHERE {date_filter}
+      GROUP BY DATE_TRUNC('day', f.observed_at)::date ORDER BY date
+    """, params)
+    top_domains = fetch_all(f"""
+      SELECT d.domain_name, COUNT(*)::int AS observations,
+        MAX(f.virustotal_alert_count)::int AS max_vt_alerts,
+        MAX(c.classification) AS classification
+      FROM fact_site_observation f
+      JOIN dim_site_domain d USING(site_domain_id)
+      JOIN dim_site_classification c USING(site_classification_id)
+      WHERE {date_filter}
+      GROUP BY d.domain_name ORDER BY observations DESC, d.domain_name LIMIT 10
+    """, params)
+    classifications = fetch_all(f"""
+      SELECT c.classification, COUNT(DISTINCT f.site_domain_id)::int AS total
+      FROM fact_site_observation f
+      JOIN dim_site_classification c USING(site_classification_id)
+      WHERE {date_filter}
+      GROUP BY c.classification ORDER BY total DESC
+    """, params)
+    vt_bands = fetch_all(f"""
+      SELECT f.virustotal_alert_band AS band, COUNT(*)::int AS total
+      FROM fact_site_observation f WHERE {date_filter}
+      GROUP BY f.virustotal_alert_band ORDER BY total DESC
+    """, params)
+    login = fetch_all(f"""
+      SELECT CASE WHEN f.login_form_detected THEN 'Formulário de login detectado'
+                  ELSE 'Sem formulário de login detectado' END AS category,
+        COUNT(*)::int AS total
+      FROM fact_site_observation f WHERE {date_filter}
+      GROUP BY f.login_form_detected ORDER BY total DESC
+    """, params)
+    return {"period_days": days, "summary": summary, "trend": trend,
+            "top_domains": top_domains, "classifications": classifications,
+            "vt_bands": vt_bands, "login": login,
+            "notice": "Observações de recolha não equivalem a visitas reais nem comprovam ataques ou compromissos."}
+
+
 @app.get("/api/site-imports")
 def site_imports():
     return fetch_all("""
