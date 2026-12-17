@@ -1,3 +1,4 @@
+import asyncio
 import base64
 import ipaddress
 import re
@@ -67,6 +68,7 @@ async def _query_virustotal(kind: str, value: str) -> dict:
     if not VIRUSTOTAL_API_KEY:
         return {"status": "not_configured", "message": "Chave VirusTotal não configurada."}
 
+    url_id = None
     if kind in {"ipv4", "ipv6"}:
         resource = f"ip_addresses/{value}"
     elif kind == "domain":
@@ -110,7 +112,7 @@ async def _query_virustotal(kind: str, value: str) -> dict:
             "last_analysis_date": payload.get("last_analysis_date"),
             "meaningful_name": payload.get("meaningful_name"),
             "tags": (payload.get("tags") or [])[:10],
-            "permalink": f"https://www.virustotal.com/gui/{'file' if kind == 'hash' else 'url' if kind == 'url' else 'domain' if kind == 'domain' else 'ip-address'}/{value}",
+            "permalink": f"https://www.virustotal.com/gui/{'file' if kind == 'hash' else 'url' if kind == 'url' else 'domain' if kind == 'domain' else 'ip-address'}/{url_id if kind == 'url' else value}",
         }
     except httpx.TimeoutException:
         return {"status": "timeout", "message": "A consulta ao VirusTotal excedeu o tempo limite."}
@@ -187,7 +189,7 @@ def _interpret(vt: dict, abuse: dict) -> dict:
 
 async def enrich_indicator(kind: str, raw_value: str) -> dict:
     value = normalize_indicator(kind, raw_value)
-    vt, abuse = await _query_virustotal(kind, value), await _query_abuseipdb(kind, value)
+    vt, abuse = await asyncio.gather(_query_virustotal(kind, value), _query_abuseipdb(kind, value))
     return {
         "indicator": {"type": kind, "value": value},
         "providers": {"virustotal": vt, "abuseipdb": abuse},
