@@ -6,11 +6,12 @@ from fastapi.responses import FileResponse, StreamingResponse
 from sqlalchemy import text
 from .database import engine, fetch_all, fetch_one
 from .etl import ingest_csv_bytes
+from .site_intel_etl import ingest_site_excel_bytes
 from .analytics import temporal_trend, tld_ranking, anomalies, threat_distribution, cluster_indicators, association_rules
 
 ROOT = Path(__file__).resolve().parents[2]
 FRONTEND = ROOT / "frontend"
-app = FastAPI(title="IOC_Hunter API", version="1.0.0",
+app = FastAPI(title="IOC_Hunter API", version="1.1.0",
               description="Cyber Threat Intelligence, Data Warehouse e Data Mining")
 
 @app.get("/", include_in_schema=False)
@@ -33,14 +34,12 @@ class EnrichmentRequest(BaseModel):
     indicator_type: str = Field(pattern="^(ipv4|ipv6|domain|url|hash)$")
     indicator_value: str = Field(min_length=1, max_length=2048)
 
-
 @app.post("/api/enrich")
 async def enrich(request: EnrichmentRequest):
     try:
         return await enrich_indicator(request.indicator_type, request.indicator_value)
     except ValueError as exc:
         raise HTTPException(422, str(exc))
-
 
 @app.get("/api/overview")
 def overview():
@@ -106,6 +105,47 @@ async def ingest_csv(file: UploadFile = File(...)):
         return ingest_csv_bytes(content, file.filename)
     except Exception as exc:
         raise HTTPException(400, str(exc))
+
+@app.post("/api/ingest/excel")
+async def ingest_excel(file: UploadFile = File(...)):
+    if not file.filename or not file.filename.lower().endswith(".xlsx"):
+        raise HTTPException(400, "Envie um ficheiro .xlsx")
+    content = await file.read()
+    if len(content) > 5_000_000:
+        raise HTTPException(413, "Ficheiro excede o limite de 5 MB")
+    try:
+        return ingest_site_excel_bytes(content, file.filename)
+    except Exception as exc:
+        raise HTTPException(400, str(exc))
+
+@app.get("/api/site-observations")
+def site_observations(classification: str = "", q: str = "", limit: int = Query(100, ge=1, le=500)):
+    return fetch_all("""
+      SELECT f.site_observation_id, f.observed_at, d.domain_name, c.classification,
+        f.ip_address::text AS ip_address, t.tld, p.provider_name, co.country_name,
+        f.domain_age_days, f.ssl_validity_days, f.login_form_detected,
+        f.login_detected, f.virustotal_alert_count, f.virustotal_alert_band,
+        src.telemetry_source, r.data_origin
+      FROM fact_site_observation f
+      JOIN dim_site_domain d USING(site_domain_id)
+      JOIN dim_site_classification c USING(site_classification_id)
+      JOIN dim_site_tld t USING(site_tld_id)
+      JOIN dim_site_provider p USING(site_provider_id)
+      JOIN dim_site_country co USING(site_country_id)
+      JOIN dim_site_source src USING(site_source_id)
+      JOIN fact_site_import_run r USING(import_run_id)
+      WHERE (:classification='' OR c.classification=:classification)
+        AND (:q='' OR d.domain_name ILIKE :like_q OR f.ip_address::text ILIKE :like_q)
+      ORDER BY f.observed_at DESC LIMIT :limit
+    """, {"classification":classification,"q":q,"like_q":f"%{q}%","limit":limit})
+
+@app.get("/api/site-imports")
+def site_imports():
+    return fetch_all("""
+      SELECT import_run_id,file_name,imported_at,records_received,records_loaded,
+        records_skipped,data_origin
+      FROM fact_site_import_run ORDER BY imported_at DESC LIMIT 50
+    """)
 
 @app.get("/api/export/observations")
 def export_observations():
