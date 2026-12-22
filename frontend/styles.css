@@ -16,3 +16,18 @@
 .site-bar-row small{font-size:9px;color:#8290a9}
 #sitePeriod{background:#121c30;color:#c3cee0;border:1px solid var(--line);border-radius:8px;padding:9px 12px;font:inherit;font-size:11px}
 @media(max-width:760px){.site-kpis{grid-template-columns:repeat(2,1fr)}}
+
+
+/* Interactive Site Analytics filters */
+.site-filter-panel{display:grid;gap:12px;margin:0 0 16px;padding:15px 17px}
+.site-date-fields{display:flex;align-items:end;gap:10px;flex-wrap:wrap}
+.site-date-fields label{display:grid;gap:6px;color:#91a0b8;font-size:9px;font-weight:700;letter-spacing:.5px}
+.site-date-fields input{height:36px;min-width:155px;padding:0 10px;border:1px solid #2a3852;border-radius:7px;background:#0d1628;color:#e5ebf6;color-scheme:dark;font:inherit;font-size:11px}
+.site-date-fields .btn{height:36px}
+.site-active-filters{padding-top:10px;border-top:1px solid #26344b;color:#9eabc0;font-size:10px}
+.site-filter-btn{width:100%;border:1px solid transparent;background:transparent;color:inherit;text-align:left;cursor:pointer;padding:7px 8px;border-radius:8px;display:grid;gap:6px;font:inherit}
+.site-filter-btn:hover{background:#17233a;border-color:#354562}
+.site-filter-btn.is-selected{background:#8175ef18;border-color:#8175ef88}
+.site-filter-btn .site-bar-track{width:100%}
+.site-filter-btn:focus-visible{outline:2px solid #988cff;outline-offset:2px}
+@media(max-width:760px){.site-date-fields{display:grid;grid-template-columns:1fr 1fr}.site-date-fields label{min-width:0}.site-date-fields input{min-width:0;width:100%}.site-date-fields .btn{width:100%}}
