@@ -6,6 +6,10 @@ async function api(path) { const r=await fetch(path); if(!r.ok)throw new Error("
 function toast(message){const n=$("toast");n.textContent=message;n.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>n.classList.remove("show"),2800);}
 function showError(err){console.error(err);toast("Não foi possível carregar os dados. Verifica a API.");}
 function navigate(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));const a=document.querySelector('.nav-item[data-page="'+page+'"]');$("pageCrumb").textContent=a?a.textContent.trim():page;$("sidebar").classList.remove("open");if(page==="indicators"){loadObservations();loadSiteObservations();}if(page==="lookup")$("lookupValue").focus();if(page==="sources")loadSources();if(page==="collections")loadCollections();if(page==="analytics")loadAnalytics(true);if(page==="site-analytics")loadSiteAnalytics().catch(showError);if(page==="mining")loadMining();}
+document.addEventListener("change",e=>{
+  const selector=e.target.closest("[data-site-chart-type]");if(!selector)return;
+  const chartId=selector.dataset.siteChartType;siteChartTypes[chartId]=selector.value;refreshSiteChart(chartId);
+});
 document.addEventListener("click",e=>{const t=e.target.closest("[data-page]");if(t){e.preventDefault();navigate(t.dataset.page);}});
 $("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
 $("refreshBtn").addEventListener("click",()=>refreshAll().then(()=>toast("Dados actualizados")).catch(showError));
@@ -32,17 +36,52 @@ function renderSiteActiveFilters(){
   if(siteAnalyticsFilters.login_form!=="")labels.push(siteAnalyticsFilters.login_form==="true"?"Com formulário de login":"Sem formulário de login");
   $("siteActiveFilters").textContent=labels.length?"Filtros activos · "+labels.join("  |  "):"Sem filtros adicionais. A visualizar todo o histórico.";
 }
-function renderSiteBars(targetId, rows, labelKey, valueKey, detailFn, filterKey) {
+const siteChartTypes = {trend:"line",classification:"donut",domains:"bar",vt:"bar",login:"bar"};
+const siteChartData = {};
+const siteChartColors = ["#8b7cff","#4dc9d9","#5599f4","#f5a65b","#42d6a0","#e879a9","#91a5c7","#d7b56d"];
+function renderSiteChart(chartId, targetId, rows, labelKey, valueKey, filterKey, detailFn, kind){
   const target=$(targetId); if(!target)return;
+  siteChartData[chartId]={targetId,rows,labelKey,valueKey,filterKey,detailFn,kind};
+  const type=siteChartTypes[chartId]||"bar";
   if(!rows.length){target.innerHTML='<p class="empty">Sem dados para os filtros seleccionados.</p>';return;}
+  const total=rows.reduce((sum,r)=>sum+Number(r[valueKey]||0),0);
+  if(type==="table"){
+    target.innerHTML='<div class="table-wrap site-chart-table"><table><thead><tr><th>CATEGORIA</th><th>VALOR</th><th>DETALHES</th></tr></thead><tbody>'+rows.map(r=>{
+      const label=String(r[labelKey]??"Não informado"),value=Number(r[valueKey]||0),detail=detailFn?detailFn(r):"";
+      const filterValue=filterKey==="login_form"?String(r.value):label;
+      return '<tr><td>'+(filterKey?'<button type="button" class="site-table-filter" data-site-filter="'+esc(filterKey)+'" data-site-value="'+esc(filterValue)+'">'+esc(label)+'</button>':esc(label))+'</td><td>'+fmt(value)+'</td><td>'+esc(detail)+'</td></tr>';
+    }).join("")+'</tbody></table></div>';
+    return;
+  }
+  if(type==="pie"||type==="donut"){
+    let offset=0;
+    const stops=rows.map((r,i)=>{
+      const value=Number(r[valueKey]||0),start=offset;offset+=total?value/total*100:0;
+      return siteChartColors[i%siteChartColors.length]+' '+start.toFixed(2)+'% '+offset.toFixed(2)+'%';
+    });
+    const filterButtons=rows.map((r,i)=>{
+      const label=String(r[labelKey]??"Não informado"),filterValue=filterKey==="login_form"?String(r.value):label;
+      const active=filterKey&&String(siteAnalyticsFilters[filterKey])===filterValue&&siteAnalyticsFilters[filterKey]!=="";
+      return '<button type="button" class="site-pie-legend-item'+(active?' is-selected':'')+'" '+(filterKey?'data-site-filter="'+esc(filterKey)+'" data-site-value="'+esc(filterValue)+'"':'')+'><span class="site-pie-dot" style="background:'+siteChartColors[i%siteChartColors.length]+'"></span><span>'+esc(label)+'</span><b>'+fmt(r[valueKey])+'</b><small>'+(total?(Number(r[valueKey]||0)/total*100).toFixed(1):"0.0")+'%</small></button>';
+    }).join("");
+    target.innerHTML='<div class="site-pie-layout"><div class="site-pie '+(type==="donut"?'is-donut':'')+'" style="background:conic-gradient('+stops.join(",")+')">'+(type==="donut"?'<div class="site-pie-hole"><b>'+fmt(total)+'</b><small>Total</small></div>':'')+'</div><div class="site-pie-legend">'+filterButtons+'</div></div>';
+    return;
+  }
+  if(kind==="trend"&&type==="line"){
+    target.innerHTML='<canvas id="'+targetId+'Canvas" class="site-trend-canvas"></canvas>';
+    drawLine(targetId+"Canvas",rows);
+    return;
+  }
   const max=Math.max(1,...rows.map(r=>Number(r[valueKey]||0)));
   target.innerHTML=rows.map(r=>{
-    const value=Number(r[valueKey]||0), detail=detailFn?detailFn(r):"";
-    let filterValue=r[labelKey]||"";
-    if(filterKey==="login_form")filterValue=String(r.value);
-    const active=filterKey&&String(siteAnalyticsFilters[filterKey])===String(filterValue)&&siteAnalyticsFilters[filterKey]!=="";
-    return '<button type="button" class="site-bar-row site-filter-btn'+(active?' is-selected':'')+'" data-site-filter="'+esc(filterKey||"")+'" data-site-value="'+esc(filterValue)+'" title="Seleccionar para filtrar todos os gráficos"><span class="site-bar-label"><span>'+esc(r[labelKey]||"Não informado")+'</span><b>'+fmt(value)+'</b></span><span class="site-bar-track"><span style="width:'+Math.max(value>0?1:0,value/max*100)+'%"></span></span>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</button>';
+    const value=Number(r[valueKey]||0),detail=detailFn?detailFn(r):"";
+    const label=String(r[labelKey]??"Não informado"),filterValue=filterKey==="login_form"?String(r.value):label;
+    const active=filterKey&&String(siteAnalyticsFilters[filterKey])===filterValue&&siteAnalyticsFilters[filterKey]!=="";
+    return '<button type="button" class="site-bar-row site-filter-btn'+(active?' is-selected':'')+'" '+(filterKey?'data-site-filter="'+esc(filterKey)+'" data-site-value="'+esc(filterValue)+'"':'')+' title="'+(filterKey?'Seleccionar para filtrar todos os gráficos':'')+'"><span class="site-bar-label"><span>'+esc(label)+'</span><b>'+fmt(value)+'</b></span><span class="site-bar-track"><span style="width:'+Math.max(value>0?1:0,value/max*100)+'%"></span></span>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</button>';
   }).join("");
+}
+function refreshSiteChart(chartId){
+  const d=siteChartData[chartId];if(d)renderSiteChart(chartId,d.targetId,d.rows,d.labelKey,d.valueKey,d.filterKey,d.detailFn,d.kind);
 }
 async function loadSiteAnalytics(){
   const params=currentSiteAnalyticsParams();
@@ -52,11 +91,11 @@ async function loadSiteAnalytics(){
   $("siteKpiDomains").textContent=fmt(k.unique_domains);
   $("siteKpiFraud").textContent=fmt(k.fraudulent_domains);
   $("siteKpiVT").textContent=fmt(k.virustotal_alerts);
-  drawLine("siteTrendChart",d.trend||[]);
-  renderSiteBars("siteClassificationBars",d.classifications||[],"classification","total",null,"classification");
-  renderSiteBars("siteTopDomains",d.top_domains||[],"domain_name","observations",r=>"Classificação: "+r.classification+" · Máx. alertas VT: "+fmt(r.max_vt_alerts),"domain");
-  renderSiteBars("siteVTBars",d.vt_bands||[],"band","total",null,"vt_band");
-  renderSiteBars("siteLoginBars",d.login||[],"category","total",null,"login_form");
+  renderSiteChart("trend","siteTrendChart",d.trend||[],"date","observations",null,r=>"Observações registadas","trend");
+  renderSiteChart("classification","siteClassificationBars",d.classifications||[],"classification","total","classification",null,"category");
+  renderSiteChart("domains","siteTopDomains",d.top_domains||[],"domain_name","observations","domain",r=>"Classificação: "+r.classification+" · Máx. alertas VT: "+fmt(r.max_vt_alerts),"category");
+  renderSiteChart("vt","siteVTBars",d.vt_bands||[],"band","total","vt_band",null,"category");
+  renderSiteChart("login","siteLoginBars",d.login||[],"category","total","login_form",null,"category");
   renderSiteActiveFilters();
 }
 function applySiteDateFilters(){
