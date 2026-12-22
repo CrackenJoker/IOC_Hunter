@@ -31,3 +31,23 @@
 .site-filter-btn .site-bar-track{width:100%}
 .site-filter-btn:focus-visible{outline:2px solid #988cff;outline-offset:2px}
 @media(max-width:760px){.site-date-fields{display:grid;grid-template-columns:1fr 1fr}.site-date-fields label{min-width:0}.site-date-fields input{min-width:0;width:100%}.site-date-fields .btn{width:100%}}
+
+/* Refined Site Analytics filter panel */
+.site-filter-panel{position:relative;gap:18px;padding:20px 22px;background:linear-gradient(135deg,rgba(20,31,52,.98),rgba(13,23,40,.98));border:1px solid #2a3954;border-radius:13px;box-shadow:0 10px 28px rgba(0,0,0,.12)}
+.site-filter-heading{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.site-filter-heading h2{font:600 15px "Space Grotesk";color:#e7edf8;margin:5px 0 4px}
+.site-filter-heading p{margin:0;color:#8796ae;font-size:10px;line-height:1.5}
+.site-filter-icon{display:grid;place-items:center;width:42px;height:42px;border-radius:12px;background:rgba(129,117,239,.13);border:1px solid rgba(129,117,239,.24);color:#b8afff;font-size:23px}
+.site-date-fields{display:grid;grid-template-columns:minmax(170px,1fr) minmax(170px,1fr) auto;align-items:end;gap:12px}
+.site-date-fields label{gap:7px;color:#a5b2c7;font-size:10px;letter-spacing:.35px}
+.site-date-fields input{width:100%;height:41px;min-width:0;padding:0 12px;border:1px solid #33435f;border-radius:9px;background:#0b1424;color:#e8eef8;color-scheme:dark;font:500 12px "DM Sans";transition:border-color .18s,box-shadow .18s}
+.site-date-fields input:hover{border-color:#536582}
+.site-date-fields input:focus{outline:none;border-color:#8d80ff;box-shadow:0 0 0 3px rgba(141,128,255,.13)}
+.site-filter-actions{display:flex;gap:8px}
+.site-filter-actions .btn{height:41px;min-width:86px;padding:0 15px;border-radius:9px;font-size:11px}
+.site-active-filters{padding:11px 13px;border:1px solid #27364f;border-radius:8px;background:rgba(8,16,29,.42);color:#aebbd0;font-size:10px;line-height:1.6}
+.site-filter-btn{padding:9px 10px;transition:background .16s,border-color .16s,transform .16s}
+.site-filter-btn:hover{transform:translateY(-1px);background:#192740;border-color:#394c6b}
+.site-filter-btn.is-selected{background:rgba(129,117,239,.12);border-color:rgba(151,139,255,.65);box-shadow:inset 3px 0 0 #988cff}
+@media(max-width:760px){.site-filter-panel{padding:16px;gap:14px}.site-date-fields{grid-template-columns:1fr 1fr}.site-filter-actions{grid-column:1/-1}.site-filter-actions .btn{flex:1}.site-filter-heading p{max-width:260px}}
+@media(max-width:420px){.site-date-fields{grid-template-columns:1fr}.site-filter-actions{grid-column:auto}}
