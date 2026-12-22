@@ -16,13 +16,13 @@ app = FastAPI(title="IOC_Hunter API", version="1.1.0",
 
 @app.get("/", include_in_schema=False)
 def home():
-    return FileResponse(FRONTEND / "index.html")
+    return FileResponse(FRONTEND / "index.html", headers={"Cache-Control":"no-store, no-cache, must-revalidate, max-age=0"})
 
 @app.get("/assets/{filename}", include_in_schema=False)
 def assets(filename: str):
     if filename not in {"styles.css", "app.js"}:
         raise HTTPException(404, "Asset não encontrado")
-    return FileResponse(FRONTEND / filename)
+    return FileResponse(FRONTEND / filename, headers={"Cache-Control":"no-store, no-cache, must-revalidate, max-age=0"})
 
 @app.get("/api/health")
 def health():
