@@ -64,13 +64,13 @@
         <div class="page-heading"><div><div class="eyebrow">INTELLIGENCE / ANALYSIS</div><h1>Threat Analytics</h1><p>Analisa tendências e métricas sem perder o contexto da fonte.</p></div></div><div class="grid-two"><article class="panel chart-panel"><div class="panel-heading"><div><h2>Temporal activity</h2><p>Observações por dia</p></div></div><canvas id="trendChartFull" height="150"></canvas></article><article class="panel"><div class="panel-heading"><div><h2>TLD comparison</h2><p>Taxa observada e volume de zona</p></div></div><div id="tldAnalytics" class="tld-analytics"></div></article></div><div class="panel"><div class="panel-heading"><div><h2>Statistical anomalies</h2><p>Desvios identificados na série temporal</p></div><span class="panel-period">Z-SCORE ≥ 1.5</span></div><div id="anomalyList" class="anomaly-list"></div><p class="micro-note">Uma anomalia estatística é apenas um sinal para investigação. Não confirma incidente ou actividade maliciosa.</p></div>
       </section>
       <section class="page" id="page-site-analytics">
-        <div class="page-heading"><div><div class="eyebrow">SITE INTELLIGENCE / TELEMETRY</div><h1>Site Intelligence Analytics</h1><p>Comportamento dos domínios observado nos registos importados.</p></div></div></div>
+        <div class="page-heading"><div><div class="eyebrow">SITE INTELLIGENCE / TELEMETRY</div><h1>Site Intelligence Analytics</h1><p>Comportamento dos domínios observado nos registos importados.</p></div></div>
         <div class="panel site-filter-panel">
+          <div class="site-filter-heading"><div><span class="eyebrow">EXPLORAÇÃO DE DADOS</span><h2>Filtrar período</h2><p>Define um intervalo para actualizar todos os indicadores e gráficos.</p></div><span class="site-filter-icon">⌕</span></div>
           <div class="site-date-fields">
             <label>Data inicial<input type="date" id="siteStartDate"></label>
             <label>Data final<input type="date" id="siteEndDate"></label>
-            <button class="btn btn-primary" id="applySiteFilters" type="button">Aplicar filtros</button>
-            <button class="btn btn-ghost" id="resetSiteFilters" type="button">Limpar filtros</button>
+            <div class="site-filter-actions"><button class="btn btn-primary" id="applySiteFilters" type="button">Aplicar</button><button class="btn btn-ghost" id="resetSiteFilters" type="button">Limpar</button></div>
           </div>
           <div class="site-active-filters" id="siteActiveFilters">Sem filtros adicionais. A visualizar todo o histórico.</div>
         </div>
