@@ -5,7 +5,7 @@ const esc = (v) => String(v ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&
 async function api(path) { const r=await fetch(path); if(!r.ok)throw new Error("API respondeu "+r.status); return r.json(); }
 function toast(message){const n=$("toast");n.textContent=message;n.classList.add("show");clearTimeout(toast.timer);toast.timer=setTimeout(()=>n.classList.remove("show"),2800);}
 function showError(err){console.error(err);toast("Não foi possível carregar os dados. Verifica a API.");}
-function navigate(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));const a=document.querySelector('.nav-item[data-page="'+page+'"]');$("pageCrumb").textContent=a?a.textContent.trim():page;$("sidebar").classList.remove("open");if(page==="indicators"){loadObservations();loadSiteObservations();}if(page==="lookup")$("lookupValue").focus();if(page==="sources")loadSources();if(page==="collections")loadCollections();if(page==="analytics")loadAnalytics(true);if(page==="site-analytics")loadSiteAnalytics();if(page==="mining")loadMining();}
+function navigate(page){document.querySelectorAll(".page").forEach(p=>p.classList.toggle("active",p.id==="page-"+page));document.querySelectorAll(".nav-item").forEach(b=>b.classList.toggle("active",b.dataset.page===page));const a=document.querySelector('.nav-item[data-page="'+page+'"]');$("pageCrumb").textContent=a?a.textContent.trim():page;$("sidebar").classList.remove("open");if(page==="indicators"){loadObservations();loadSiteObservations();}if(page==="lookup")$("lookupValue").focus();if(page==="sources")loadSources();if(page==="collections")loadCollections();if(page==="analytics")loadAnalytics(true);if(page==="site-analytics")loadSiteAnalytics().catch(showError);if(page==="mining")loadMining();}
 document.addEventListener("click",e=>{const t=e.target.closest("[data-page]");if(t){e.preventDefault();navigate(t.dataset.page);}});
 $("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
 $("refreshBtn").addEventListener("click",()=>refreshAll().then(()=>toast("Dados actualizados")).catch(showError));
@@ -85,7 +85,32 @@ function drawDonut(rows){const c=$("distributionChart"),x=c.getContext("2d"),col
 function renderTlds(rows,id){const t=$(id);if(!rows.length){t.innerHTML='<p class="empty">Sem métricas TLD disponíveis.</p>';return;}const max=Math.max(...rows.map(r=>Number(r.observed_abuse_rate||0)),.00001);t.innerHTML=rows.map(r=>'<div class="tld-row"><span class="tld-name">.'+esc(r.tld)+'</span><div class="tld-track"><span style="width:'+Math.max(2,Number(r.observed_abuse_rate||0)/max*100)+'%"></span></div><span class="tld-rate">'+Number(r.observed_abuse_rate||0).toFixed(4)+'%</span></div>').join("");}
 async function loadAnalytics(full=false){const d=await api("/api/analytics");if(full)drawLine("trendChartFull",d.trend);renderTlds(d.tlds,"tldAnalytics");$("anomalyList").innerHTML=d.anomalies.length?d.anomalies.map(a=>'<div class="anomaly-item"><div><b>'+dateFmt(a.date)+'</b><small>'+fmt(a.observations)+' observations · '+esc(a.interpretation)+'</small></div><span class="z-score">z '+a.z_score+'</span></div>').join(""):'<p class="empty">Não foram encontrados desvios relevantes na série actual.</p>';return d;}
 async function loadMining(){const d=await api("/api/analytics");$("clusterResults").innerHTML=d.clusters.length?d.clusters.map(c=>'<div class="anomaly-item"><div><b>Cluster '+c.cluster+' · '+fmt(c.indicators)+' indicadores</b><small>Confiança média '+c.avg_confidence+'% · '+fmt(c.total_reports)+' reports · '+esc(c.types.join(", "))+'<br>Exemplos: '+esc(c.examples.join(", "))+'</small></div><span class="z-score">K '+c.cluster+'</span></div>').join(""):'<p class="empty">Dados insuficientes para agrupamento.</p>';$("associationRows").innerHTML=d.associations.length?d.associations.map(a=>'<tr><td>'+esc(a.indicator_type)+'</td><td>'+esc(a.threat_type)+'</td><td>'+a.support+'</td><td>'+a.confidence+'</td><td>'+a.lift+'</td></tr>').join(""):'<tr><td colspan="5" class="empty">Sem associações calculáveis.</td></tr>';}
-async function refreshAll(){const [o,latest,d]=await Promise.all([api("/api/overview"),api("/api/observations?limit=6"),api("/api/analytics")]);$("kpiIndicators").textContent=fmt(o.total_indicators);$("kpiObservations").textContent=fmt(o.total_observations);$("kpiSources").textContent=fmt(o.active_sources);$("kpiPriority").textContent=fmt(o.high_priority);$("todayLabel").textContent=new Date().toLocaleDateString("pt-PT",{day:"2-digit",month:"long",year:"numeric"});renderObservations(latest,"latestRows",true);drawLine("trendChart",d.trend);drawDonut(d.distribution);renderTlds(d.tlds,"tldList");}
+async function refreshAll(){
+  const results=await Promise.allSettled([
+    api("/api/overview"),
+    api("/api/observations?limit=6"),
+    api("/api/analytics")
+  ]);
+  const errors=[];
+  const [overviewResult,latestResult,analyticsResult]=results;
+  if(overviewResult.status==="fulfilled"){
+    const o=overviewResult.value||{};
+    $("kpiIndicators").textContent=fmt(o.total_indicators);
+    $("kpiObservations").textContent=fmt(o.total_observations);
+    $("kpiSources").textContent=fmt(o.active_sources);
+    $("kpiPriority").textContent=fmt(o.high_priority);
+  }else errors.push("overview: "+overviewResult.reason.message);
+  $("todayLabel").textContent=new Date().toLocaleDateString("pt-PT",{day:"2-digit",month:"long",year:"numeric"});
+  if(latestResult.status==="fulfilled")renderObservations(latestResult.value||[],"latestRows",true);
+  else errors.push("observations: "+latestResult.reason.message);
+  if(analyticsResult.status==="fulfilled"){
+    const d=analyticsResult.value||{};
+    drawLine("trendChart",d.trend||[]);
+    drawDonut(d.distribution||[]);
+    renderTlds(d.tlds||[],"tldList");
+  }else errors.push("analytics: "+analyticsResult.reason.message);
+  if(errors.length)throw new Error("Falha parcial no Dashboard — "+errors.join(" | "));
+}
 $("searchInput").addEventListener("input",debounce(()=>loadObservations().catch(showError),300));$("typeFilter").addEventListener("change",()=>loadObservations().catch(showError));$("severityFilter").addEventListener("change",()=>loadObservations().catch(showError));$("siteSearch").addEventListener("input",debounce(()=>loadSiteObservations().catch(showError),300));$("siteClassification").addEventListener("change",()=>loadSiteObservations().catch(showError));
 $("csvInput").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;const isExcel=f.name.toLowerCase().endsWith(".xlsx");const endpoint=isExcel?"/api/ingest/excel":"/api/ingest/csv";const form=new FormData();form.append("file",f);$("uploadFeedback").textContent="A validar folhas, dimensões e relações do ficheiro...";try{const r=await fetch(endpoint,{method:"POST",body:form}),b=await r.json();if(!r.ok)throw new Error(b.detail||"Falha na importação");$("uploadFeedback").textContent=(b.already_imported?"Ficheiro já importado anteriormente. ":"Importação concluída. ")+b.loaded+" registos carregados, "+(b.rejected??b.skipped??0)+" rejeitados/ignorados. "+(b.message||"");toast(b.already_imported?"Ficheiro já existente":"Importação concluída");await refreshAll();await loadObservations();if(isExcel)await loadSiteObservations();}catch(err){$("uploadFeedback").textContent="Erro: "+err.message;toast("Falha na importação");}e.target.value="";});
 
