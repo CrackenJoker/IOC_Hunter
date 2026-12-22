@@ -151,6 +151,7 @@ def site_analytics(days: int = Query(30, ge=0, le=3650)):
         COUNT(*) FILTER (WHERE f.login_form_detected)::int AS login_forms,
         COALESCE(SUM(f.virustotal_alert_count),0)::int AS virustotal_alerts
       FROM fact_site_observation f
+      JOIN dim_site_domain d USING(site_domain_id)
       JOIN dim_site_classification c USING(site_classification_id)
       WHERE {date_filter}
     """, params) or {}
@@ -172,6 +173,7 @@ def site_analytics(days: int = Query(30, ge=0, le=3650)):
     classifications = fetch_all(f"""
       SELECT c.classification, COUNT(DISTINCT f.site_domain_id)::int AS total
       FROM fact_site_observation f
+      JOIN dim_site_domain d USING(site_domain_id)
       JOIN dim_site_classification c USING(site_classification_id)
       WHERE {date_filter}
       GROUP BY c.classification ORDER BY total DESC
