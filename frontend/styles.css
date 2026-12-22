@@ -51,3 +51,26 @@
 .site-filter-btn.is-selected{background:rgba(129,117,239,.12);border-color:rgba(151,139,255,.65);box-shadow:inset 3px 0 0 #988cff}
 @media(max-width:760px){.site-filter-panel{padding:16px;gap:14px}.site-date-fields{grid-template-columns:1fr 1fr}.site-filter-actions{grid-column:1/-1}.site-filter-actions .btn{flex:1}.site-filter-heading p{max-width:260px}}
 @media(max-width:420px){.site-date-fields{grid-template-columns:1fr}.site-filter-actions{grid-column:auto}}
+
+/* Interactive chart type controls and visualizations */
+.site-chart-type-label{display:flex;align-items:center;gap:7px;color:#8291a9;font-size:9px;white-space:nowrap}
+.site-chart-type{height:31px;max-width:118px;padding:0 25px 0 9px;border:1px solid #30405c;border-radius:7px;background:#101a2d;color:#dce5f3;font:500 10px "DM Sans";cursor:pointer}
+.site-chart-type:focus{outline:2px solid #8d80ff;outline-offset:2px}
+.site-pie-layout{display:flex;align-items:center;justify-content:center;gap:24px;min-height:190px;flex-wrap:wrap}
+.site-pie{width:174px;height:174px;flex:0 0 174px;border-radius:50%;box-shadow:0 8px 24px rgba(0,0,0,.2)}
+.site-pie.is-donut{display:grid;place-items:center}
+.site-pie-hole{width:94px;height:94px;border-radius:50%;background:#111b2e;display:flex;flex-direction:column;align-items:center;justify-content:center;box-shadow:0 0 0 1px #293750}
+.site-pie-hole b{font:600 19px "Space Grotesk";color:#edf2fb}
+.site-pie-hole small{font-size:9px;color:#8291a9}
+.site-pie-legend{display:grid;gap:7px;min-width:160px;max-width:100%}
+.site-pie-legend-item{display:grid;grid-template-columns:9px minmax(75px,1fr) auto auto;align-items:center;gap:7px;padding:6px 7px;border:1px solid transparent;border-radius:7px;background:transparent;color:#aebbd0;text-align:left;font:10px "DM Sans"}
+.site-pie-legend-item[data-site-filter]{cursor:pointer}
+.site-pie-legend-item[data-site-filter]:hover,.site-pie-legend-item.is-selected{background:#1a2740;border-color:#465578}
+.site-pie-dot{width:8px;height:8px;border-radius:3px}
+.site-pie-legend-item b{color:#e6edf8;font-size:10px}
+.site-pie-legend-item small{color:#8493aa;font-size:9px}
+.site-chart-table{max-height:260px;overflow:auto}
+.site-table-filter{padding:0;border:0;background:none;color:#c4bdff;font:inherit;text-align:left;cursor:pointer}
+.site-table-filter:hover{text-decoration:underline}
+.site-trend-canvas{display:block;width:100%;height:180px}
+@media(max-width:760px){.site-chart-type-label{gap:4px}.site-chart-type{max-width:100px}.site-pie-layout{gap:14px}.site-pie{width:150px;height:150px;flex-basis:150px}}
