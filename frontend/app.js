@@ -14,29 +14,70 @@ function confidence(v){const n=Math.max(0,Math.min(100,Number(v||0)));return '<s
 function renderObservations(rows,targetId,compact=false){const t=$(targetId);if(!rows.length){t.innerHTML='<tr><td colspan="'+(compact?4:8)+'" class="empty">Sem observações para os filtros seleccionados.</td></tr>';return;}t.innerHTML=rows.map(r=>compact?'<tr><td class="indicator-cell">'+esc(r.indicator_value)+'</td><td><span class="type-pill">'+esc(r.indicator_type)+'</span></td><td>'+severityBadge(r.severity)+'</td><td>'+confidence(r.confidence)+'</td></tr>':'<tr><td class="indicator-cell">'+esc(r.indicator_value)+'</td><td><span class="type-pill">'+esc(r.indicator_type)+'</span></td><td>'+esc(r.threat_type)+'</td><td>'+esc(r.source_name)+'</td><td>'+dateFmt(r.observed_at)+'</td><td>'+confidence(r.confidence)+'</td><td>'+severityBadge(r.severity)+'</td><td>'+(r.is_synthetic?'<span class="status-planned">SYNTHETIC</span>':'<span class="type-pill">IMPORTED</span>')+'</td></tr>').join("");}
 async function loadObservations(){const p=new URLSearchParams({q:$("searchInput").value,kind:$("typeFilter").value,severity:$("severityFilter").value});const rows=await api("/api/observations?"+p);renderObservations(rows,"indicatorRows");$("resultCount").textContent=fmt(rows.length)+" resultados";}
 async function loadSiteObservations(){const p=new URLSearchParams({q:$("siteSearch").value,classification:$("siteClassification").value,limit:200});const rows=await api("/api/site-observations?"+p);$("siteResultCount").textContent=fmt(rows.length)+" REGISTOS";const target=$("siteObservationRows");if(!rows.length){target.innerHTML='<tr><td colspan="7" class="empty">Ainda não existem dados Excel ou nenhum registo corresponde aos filtros.</td></tr>';return;}target.innerHTML=rows.map(r=>'<tr><td class="indicator-cell">'+esc(r.domain_name)+'</td><td>'+esc(r.classification)+'</td><td>'+esc(r.ip_address)+'</td><td>'+esc(r.tld)+'</td><td>'+esc(r.provider_name)+'</td><td>'+fmt(r.virustotal_alert_count)+' <small>'+esc(r.virustotal_alert_band)+'</small></td><td>'+esc(r.login_detected)+'</td></tr>').join("");}
-function renderSiteBars(targetId, rows, labelKey, valueKey, detailFn) {
+const siteAnalyticsFilters = { classification:"", domain:"", vt_band:"", login_form:"" };
+function currentSiteAnalyticsParams(){
+  const p=new URLSearchParams();
+  if($("siteStartDate").value)p.set("start_date",$("siteStartDate").value);
+  if($("siteEndDate").value)p.set("end_date",$("siteEndDate").value);
+  Object.entries(siteAnalyticsFilters).forEach(([k,v])=>{if(v!=="")p.set(k,v);});
+  return p;
+}
+function renderSiteActiveFilters(){
+  const labels=[];
+  if($("siteStartDate").value)labels.push("De "+$("siteStartDate").value);
+  if($("siteEndDate").value)labels.push("Até "+$("siteEndDate").value);
+  if(siteAnalyticsFilters.classification)labels.push("Classificação: "+siteAnalyticsFilters.classification);
+  if(siteAnalyticsFilters.domain)labels.push("Domínio: "+siteAnalyticsFilters.domain);
+  if(siteAnalyticsFilters.vt_band)labels.push("Banda VT: "+siteAnalyticsFilters.vt_band);
+  if(siteAnalyticsFilters.login_form!=="")labels.push(siteAnalyticsFilters.login_form==="true"?"Com formulário de login":"Sem formulário de login");
+  $("siteActiveFilters").textContent=labels.length?"Filtros activos · "+labels.join("  |  "):"Sem filtros adicionais. A visualizar todo o histórico.";
+}
+function renderSiteBars(targetId, rows, labelKey, valueKey, detailFn, filterKey) {
   const target=$(targetId); if(!target)return;
-  if(!rows.length){target.innerHTML='<p class="empty">Sem dados para o período seleccionado.</p>';return;}
+  if(!rows.length){target.innerHTML='<p class="empty">Sem dados para os filtros seleccionados.</p>';return;}
   const max=Math.max(1,...rows.map(r=>Number(r[valueKey]||0)));
   target.innerHTML=rows.map(r=>{
     const value=Number(r[valueKey]||0), detail=detailFn?detailFn(r):"";
-    return '<div class="site-bar-row"><div class="site-bar-label"><span>'+esc(r[labelKey]||"Não informado")+'</span><b>'+fmt(value)+'</b></div><div class="site-bar-track"><span style="width:'+Math.max(value>0?1:0,value/max*100)+'%"></span></div>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</div>';
+    let filterValue=r[labelKey]||"";
+    if(filterKey==="login_form")filterValue=String(r.value);
+    const active=filterKey&&String(siteAnalyticsFilters[filterKey])===String(filterValue)&&siteAnalyticsFilters[filterKey]!=="";
+    return '<button type="button" class="site-bar-row site-filter-btn'+(active?' is-selected':'')+'" data-site-filter="'+esc(filterKey||"")+'" data-site-value="'+esc(filterValue)+'" title="Seleccionar para filtrar todos os gráficos"><span class="site-bar-label"><span>'+esc(r[labelKey]||"Não informado")+'</span><b>'+fmt(value)+'</b></span><span class="site-bar-track"><span style="width:'+Math.max(value>0?1:0,value/max*100)+'%"></span></span>'+(detail?'<small>'+esc(detail)+'</small>':'')+'</button>';
   }).join("");
 }
 async function loadSiteAnalytics(){
-  const days=Number($("sitePeriod").value||30);
-  const d=await api("/api/site-analytics?days="+days);
+  const params=currentSiteAnalyticsParams();
+  const d=await api("/api/site-analytics?"+params.toString());
   const k=d.summary||{};
   $("siteKpiObservations").textContent=fmt(k.total_observations);
   $("siteKpiDomains").textContent=fmt(k.unique_domains);
   $("siteKpiFraud").textContent=fmt(k.fraudulent_domains);
   $("siteKpiVT").textContent=fmt(k.virustotal_alerts);
   drawLine("siteTrendChart",d.trend||[]);
-  renderSiteBars("siteClassificationBars",d.classifications||[],"classification","total");
-  renderSiteBars("siteTopDomains",d.top_domains||[],"domain_name","observations",r=>"Classificação: "+r.classification+" · Máx. alertas VT: "+fmt(r.max_vt_alerts));
-  renderSiteBars("siteVTBars",d.vt_bands||[],"band","total");
-  renderSiteBars("siteLoginBars",d.login||[],"category","total");
+  renderSiteBars("siteClassificationBars",d.classifications||[],"classification","total",null,"classification");
+  renderSiteBars("siteTopDomains",d.top_domains||[],"domain_name","observations",r=>"Classificação: "+r.classification+" · Máx. alertas VT: "+fmt(r.max_vt_alerts),"domain");
+  renderSiteBars("siteVTBars",d.vt_bands||[],"band","total",null,"vt_band");
+  renderSiteBars("siteLoginBars",d.login||[],"category","total",null,"login_form");
+  renderSiteActiveFilters();
 }
+function applySiteDateFilters(){
+  const start=$("siteStartDate").value,end=$("siteEndDate").value;
+  if(start&&end&&start>end){toast("A data inicial não pode ser posterior à data final.");return;}
+  loadSiteAnalytics().catch(showError);
+}
+$("applySiteFilters").addEventListener("click",applySiteDateFilters);
+$("resetSiteFilters").addEventListener("click",()=>{
+  $("siteStartDate").value="";$("siteEndDate").value="";
+  Object.keys(siteAnalyticsFilters).forEach(k=>siteAnalyticsFilters[k]="");
+  loadSiteAnalytics().catch(showError);
+});
+document.addEventListener("click",e=>{
+  const bar=e.target.closest("[data-site-filter]");
+  if(!bar)return;
+  const key=bar.dataset.siteFilter,value=bar.dataset.siteValue;
+  if(!key)return;
+  siteAnalyticsFilters[key]=siteAnalyticsFilters[key]===value?"":value;
+  loadSiteAnalytics().catch(showError);
+});
 async function loadSources(){const rows=await api("/api/sources");$("sourceGrid").innerHTML=rows.map(s=>'<article class="source-card"><h3>'+esc(s.source_name)+'</h3><p>'+esc(s.description||"Fonte registada no Data Warehouse.")+'</p><div class="source-meta"><span>'+esc(s.source_category)+'</span><b>'+fmt(s.observations)+' observations</b></div></article>').join("");}
 async function loadCollections(){const rows=await api("/api/collections");$("collectionRows").innerHTML=rows.length?rows.map(r=>'<tr><td>#'+r.collection_run_id+'</td><td>'+esc(r.source_name||"Manual import")+'</td><td>'+dateFmt(r.started_at)+'</td><td><span class="status-planned">'+esc(r.status)+'</span></td><td>'+fmt(r.records_received)+'</td><td>'+fmt(r.records_loaded)+'</td><td>'+fmt(r.records_rejected)+'</td><td>'+(r.is_synthetic?"SYNTHETIC":"IMPORTED")+'</td></tr>').join(""):'<tr><td colspan="8" class="empty">Ainda não existem execuções de recolha.</td></tr>';}
 function drawLine(id,rows){const c=$(id);if(!c)return;const rect=c.getBoundingClientRect(),ratio=window.devicePixelRatio||1,w=Math.max(280,rect.width),h=id==="trendChart"?145:180;c.width=w*ratio;c.height=h*ratio;c.style.height=h+"px";const x=c.getContext("2d");x.scale(ratio,ratio);x.clearRect(0,0,w,h);const pad={l:28,r:10,t:10,b:25},v=rows.map(r=>Number(r.observations)),max=Math.max(1,...v)*1.18,iw=w-pad.l-pad.r,ih=h-pad.t-pad.b;x.font="9px DM Sans";x.fillStyle="#71809a";x.strokeStyle="#26344b";for(let i=0;i<4;i++){const y=pad.t+ih*i/3;x.beginPath();x.moveTo(pad.l,y);x.lineTo(w-pad.r,y);x.stroke();x.fillText(Math.round(max*(1-i/3)),2,y+3);}if(!rows.length){x.fillText("Sem dados temporais",pad.l,h/2);return;}const pts=v.map((n,i)=>({x:pad.l+(rows.length===1?iw/2:i*iw/(rows.length-1)),y:pad.t+ih-(n/max)*ih}));const g=x.createLinearGradient(0,pad.t,0,h);g.addColorStop(0,"rgba(139,124,255,.28)");g.addColorStop(1,"rgba(139,124,255,0)");x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));x.lineTo(pts.at(-1).x,pad.t+ih);x.lineTo(pts[0].x,pad.t+ih);x.closePath();x.fillStyle=g;x.fill();x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p.x,p.y):x.moveTo(p.x,p.y));x.strokeStyle="#988cff";x.lineWidth=2;x.stroke();pts.forEach(p=>{x.beginPath();x.arc(p.x,p.y,2.8,0,Math.PI*2);x.fillStyle="#c4bdff";x.fill();});rows.forEach((r,i)=>{if(i%Math.ceil(rows.length/5)===0||i===rows.length-1){x.fillStyle="#71809a";x.fillText(new Date(r.date).toLocaleDateString("pt-PT",{day:"2-digit",month:"short"}),pts[i].x-14,h-6);}});}
