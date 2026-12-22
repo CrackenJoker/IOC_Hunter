@@ -167,12 +167,12 @@ def site_analytics(
         "login_form": login_form,
     }
     filters = """
-      (:start_date IS NULL OR f.observed_at >= CAST(:start_date AS date))
-      AND (:end_date IS NULL OR f.observed_at < CAST(:end_date AS date) + INTERVAL '1 day')
+      (CAST(:start_date AS date) IS NULL OR f.observed_at >= CAST(:start_date AS date))
+      AND (CAST(:end_date AS date) IS NULL OR f.observed_at < CAST(:end_date AS date) + INTERVAL '1 day')
       AND (:classification = '' OR c.classification = :classification)
       AND (:domain = '' OR d.domain_name = :domain)
       AND (:vt_band = '' OR f.virustotal_alert_band = :vt_band)
-      AND (:login_form IS NULL OR f.login_form_detected = :login_form)
+      AND (CAST(:login_form AS boolean) IS NULL OR f.login_form_detected = CAST(:login_form AS boolean))
     """
     joins = """
       JOIN dim_site_domain d USING(site_domain_id)
